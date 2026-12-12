@@ -162,7 +162,9 @@ Phần này chúng ta sẽ hiểu chương trình có gì và sẽ hoạt độn
 <td width="35%" length="50%">
 
 <p align="center">
-	<img src="image/image0.png" alt="ghidra debug">
+	<kbd>
+	<img src="image/image0.png" alt="ghidra debug"/>
+	</kbd>
 </p>
 
 </td>
@@ -177,7 +179,9 @@ Phần này chúng ta sẽ hiểu chương trình có gì và sẽ hoạt độn
 Kế tiếp, chúng ta tiến hành kiểm tra các cơ chế bảo vệ với `checksec`. 
 
 <p align="center">
-	<img src="image/image1.png" alt="checksec">
+	<kbd>
+	<img src="image/image1.png" alt="checksec"/>
+	</kbd>
 </p>
 
 như thế, kết quả cho thấy chương trình không pie, điều này khiến nhị phân và cấu trúc vốn có từ khi biên dịch của nó không thể bị can thiệp bởi cơ chế như ASLR, các địa chỉ của nó luôn cố định cho mỗi lần chạy. Kế tiếp, là cờ NX (không cho thực thi trên ngăn xếp) và cuối cùng đáng thấy và để ý nhất đó là canary, nhìn vào cứ ngỡ là không thi hành khai thác được lỗi tràn bộ đệm, nhưng hãy nhìn lại hình ảnh debug của ghidra ta thấy hoàn toàn không có câu điều kiện nào liên quan tới cơ chế này, nên nó không hoạt động.
