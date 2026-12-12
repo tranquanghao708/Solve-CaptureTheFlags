@@ -69,15 +69,15 @@ Stack luôn đi từ địa chỉ thấp xuống là chiều của nó. RSP luô
 |-------------------|
 |   saved RBP       | <-- RBP nằm ở đây luôn được lưu làm mốc
 |-------------------|
-|    canary         | RBP-8		<-- Cái này ko phải hàm nào cũng có.
-|                   |	  		Nhưng nó sẽ padding lên nếu không có
+|    canary         | RBP-8	  <-- Cái này ko phải hàm nào cũng có.
+|                   |             Nhưng nó sẽ padding lên nếu không có
 |-------------------|
 |   Local val       |
 |   buffer          |
 |-------------------|
 |      RSP          | <-- đây là đỉnh stack, thực tế nó phải qua thêm
-						  các biến môi trường và điều khác nữa trong linux
-						  nó không cố định suốt ở một chỗ đâu
+                          các biến môi trường và điều khác nữa trong linux
+                          nó không cố định suốt ở một chỗ đâu
 	Địa chỉ thấp
 ```
 
