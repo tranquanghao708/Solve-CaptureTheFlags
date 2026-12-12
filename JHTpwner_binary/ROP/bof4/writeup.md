@@ -44,9 +44,9 @@ ___________________________________________________________________
 ```
 
 ví dụ với thanh ghi, nếu họ muốn nối lại theo `rax = 0, rdi = 1, rdx = 2`. Biết nó có địa chỉ như sau:
-- RAX: `0xbeefbeef`
-- RDI: `0x13371337`
-- RDX: `0xtufftuff`
+- POP RAX: `0xbeefbeef`
+- POP RDI: `0x13371337`
+- POP RDX: `0xtufftuff`
 
 khi đó họ sẽ triển khai:
 
@@ -100,25 +100,30 @@ ________________________________________________________________________________
 |-------------------|
 |   AAAAAAAAAAAA    | RBP-8		<-- Cái này cũng ko ngoại lệ
 |                   |	
-|-------------------|
-|   0xbeefbeef      | <-- ghi đè gadget 1
-|-------------------|
-|        0          | <-- tham số
-|-------------------|
-|   0x13371337      | <-- ghi đè gadget 2
-|-------------------|
-|        1          | 
-|-------------------|
-|   0xtufftuff      | <-- ghi đè gadget 3
-|-------------------|
-|        2          |
-|-------------------|
-|      RSP          | <-- đây là đỉnh stack, thực tế nó phải qua thêm
-						  các biến môi trường và điều khác nữa trong linux
-						  nó không cố định suốt ở một chỗ đâu
+|-------------------|                ________
+|         0         | <-- ghi đè gadget 1    |
+|-------------------|                        |
+|    0xbeefbeef     | <-- tham số            |
+|-------------------|                        |
+|        1          | <-- ghi đè gadget 2    \
+|-------------------|                         } Lưu ý : đây là vùng local val
+|                   |                         } nên địa chỉ sẽ đi từ thấp -> cao
+|    0x13371337     |                        /
+|-------------------|                        |
+|        2          | <-- ghi đè gadget 3    |
+|-------------------|                ________|
+|                   |
+|    0xtufftuff     | RSP     <-- Khi ret, RIP = [RSP] và RSP + 8.
+|-------------------|             Nó thực thi địa chỉ 0xtufftuff.
+                                  tương đương với lệnh pop rdx, lệnh
+                                  sẽ lấy giá trị 2 vào thanh ghi rdx
+                                  vì sau khi thực thi pop rdx thì RSP + 8
+                                  xuống tầng ngăn xếp có địa chỉ trỏ
+                                  tới giá trị 2. Tương tự với tầng trên
+
 	Địa chỉ thấp
 ```
 
-Stack sẽ chuyển biến và các `return vaddr`, `saved RBP`, `canary` (nếu có) sẽ bị ghi đè bởi ký tự padding `'A'`. Khi đến các tầng bên dưới thì chúng sẽ khai triển các địa chỉ và tham số ở payload vào trong các tầng ngăn xếp.
+Stack sẽ chuyển biến và các `return vaddr`, `saved RBP`, `canary` (nếu có) sẽ bị ghi đè bởi ký tự padding `'A'`. Khi đến các tầng bên dưới thì payload đầu vào sẽ khai triển/cung cấp các địa chỉ và tham số vào trong các tầng ngăn xếp.
 
 - **Cách CPU patch và thực thi các payload được ghi vào ngăn xếp?:** ta để ý
