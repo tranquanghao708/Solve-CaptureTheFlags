@@ -159,7 +159,7 @@ Phần này chúng ta sẽ hiểu chương trình có gì và sẽ hoạt độn
 
 <table>
 <tr>
-<td>
+<td width="90%" length="90%">
 
 <p align="center">
 	<img src="image/image0.png" alt="ghidra debug">
