@@ -1,26 +1,27 @@
 # ROPchain : Solve bài mức căn bản của anh Trí pwner
 
-> Ngày bắt đầu viết : 11/12/2026
-> Ngày hoàn thành :
+> Ngày bắt đầu viết : 11/12/2026 - Ngày hoàn thành :
 
 **mục lục**
 
 - [1.Tổng quan về ROPchain](#1-tổng-quan-về-ropchain)
   - [1.1 ROPchain là gì?](#11-ropchain-là-gì)
   - [1.2 ROPchain hoạt động ra sao?](#12-ropchain-hoạt-động-ra-sao)
-  - 1.3 Stack như thế nào khi ROP được thực thi?
-- 2.Debug và dịch ngược binary
-  - 2.1 Lỗ hổng hiện có
+  - [1.3 Stack như thế nào khi ROP được thực thi?](#13-stack-như-thế-nào-khi-rop-được-thực-thi)
+- [2.Debug và dịch ngược binary](#2debug-và-dịch-ngược-binary)
+  - [2.1 Lỗ hổng hiện có](#21-lỗ-hổng-hiện-có)
   - 2.2 Xác định buffer vaddr
   - 2.3 Tính offset
   - 2.4 Tìm Gadget phù hợp
 - 3.Phân tích và gia công mã khai thác
-  - 3.1 Tính và phân tích stack để soạn gadget
-  - 3.2 Gia công mã khai thác
-    - 3.2.1 Soạn biến chứa địa chỉ Gadget
-    - 3.2.2 Gửi địa chỉ qua memset và padding
-    - 3.2.3 Đa tiến trình với `fork()` và `execl()`
-    - 3.2.4 C2 điều khiển shell với 2D communicate
+  - 3.1 Phân tích các cơ chế bảo mật có trong mục tiêu
+    - 3.1.1 Các đặc điểm, vai trò và lách các cơ chế này
+  - 3.2 Tính và phân tích stack để soạn gadget
+  - 3.3 Gia công mã khai thác
+    - 3.3.1 Soạn biến chứa địa chỉ Gadget
+    - 3.3.2 Gửi địa chỉ qua memset và padding
+    - 3.3.3 Đa tiến trình với `fork()` và `execl()`
+    - 3.3.4 C2 điều khiển shell với 2D communicate
 - 4.Khai thác và kết quả
   - 4.1 Chạy mã khai thai và cấu hình
   - 4.2 Kết quả
@@ -140,10 +141,14 @@ các giá trị trong khung ngăn xếp `return vaddr`, `saved RBP`, `canary` (n
 > [!NOTE]
 > Với C thông thường, kiểu dữ liệu `char` sau khi biên dịch đều chuyển thành `int`. Vì vậy, các ký tự `'A'` đều sẽ đổi thành mã ASCII tương đương
 
-ta thấy, khi cung cấp vào bộ đệm thì địa chỉ sẽ tăng dần để chứa riêng các ký tự đầu vào. Như thế, khi vượt quá sức chứa của vùng nhớ ấy thì địa chỉ sẽ tăng dần lên các tầng ngăn xếp khác ở phía dưới, từ đó có thể ghi các địa chỉ đè lên các lớp vốn có như `return vaddr`, `saved RBP`, `canary` (nếu có) giống trên hình.
+ta thấy, khi cung cấp vào bộ đệm thì địa chỉ sẽ tăng dần để chứa riêng các ký tự đầu vào. Như thế, khi vượt quá sức chứa của vùng nhớ ấy thì địa chỉ vẫn lớn dần lên các tầng ngăn xếp khác ở phía dưới, từ đó có thể ghi các địa chỉ đè lên các lớp vốn có như `return vaddr`, `saved RBP`, `canary` (nếu có) giống trên hình.
 
 > Để biết được địa chỉ thật của bộ đệm, nó thường xảy ra khi lệnh `sub rsp, 16` hay giá trị cao hơn thực thi trong chương trình. Ta chỉ cần cho lệnh đó chạy xong và xem đỉnh stack (giá trị RSP) là thấy địa chỉ thật của buffer
 
 - **Cách CPU fetch và thực thi các payload được ghi vào ngăn xếp?:** ta để ý, ở trong hình ngăn xếp trên, các tải trọng được cung cấp vào theo trình tự có chủ đích của attacker. Vậy phần này sẽ giải thích, CPU sẽ thực thi điều đó như thế nào, đầu tiên cần phải hiểu rõ nó không thực thi toàn lệnh mà là các đoạn nhị phân theo quy tắc của ISA (instruction encode), dịch ra theo cấu trúc và sang hợp ngữ sẽ ra từng đoạn mã nhỏ, mỗi đoạn ấy thường điều khiển một tác vụ chi tiết trong máy tính
 
-  Như thế, với ROPchain, nó là một mắt xích dây chuyền. Căn cứ vào hình minh họa, nếu địa chỉ `0xtufftuff` tại `return vaddr` được thực thi sau khi lệnh `ret` đã chạy, thì tương đương `RIP = 0xtufftuff (pop rdx)` sẽ được thực hiện và cộng 8 vào RSP. Ở đây, có một mắt xích là sau khi cộng theo quy tắc vào thanh ghi RSP, thì nó sẽ lia tới vùng ngăn xếp tiếp theo (nơi chứa địa chỉ trỏ tới giá trị `2`), mà lệnh `pop` trong hợp ngữ (ở trường hợp này) lại lấy địa chỉ trong stack hiện tại nghĩa là giá trị tại thanh ghi đỉnh của ngăn xếp vào cho rdx. Chính vì thế `rdx = 2`, tuy nhiên về thực tế nó sẽ tiếp tục thực hiện nếu gadget tuân theo kiểu `pop rdx; ret`, nếu không chương trình sẽ lỗi (thường là SIGSEGV). Một phần tùy thuộc vào gadget được cung cấp và hiện có trong chương trình mục tiêu.
+  Như thế, với ROPchain, nó là một mắt xích dây chuyền. Căn cứ vào hình minh họa, nếu địa chỉ `0xtufftuff` tại `return vaddr` được thực thi sau khi lệnh `ret` đã chạy, thì tương đương `RIP = 0xtufftuff (pop rdx)` sẽ được thực hiện và cộng 8 vào RSP. Ở đây, có một mắt xích là sau khi cộng theo quy tắc vào thanh ghi RSP, thì nó sẽ lia tới vùng ngăn xếp có địa chỉ cao hơn (nơi chứa địa chỉ trỏ tới giá trị `2`), mà lệnh `pop` trong hợp ngữ (ở trường hợp này) lại lấy địa chỉ trong stack hiện tại (sau khi cộng 8) nghĩa là giá trị tại thanh ghi đỉnh của ngăn xếp vào cho rdx. Chính vì thế `rdx = 2`, tuy nhiên về thực tế nó sẽ tiếp tục thực hiện nếu gadget tuân theo kiểu `pop rdx; ret`, nếu không chương trình sẽ lỗi (thường là SIGSEGV). Một phần tùy thuộc vào gadget được cung cấp và hiện có trong chương trình mục tiêu.
+
+---
+
+## 2.Debug và dịch ngược binary
