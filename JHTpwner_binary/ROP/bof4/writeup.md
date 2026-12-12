@@ -157,11 +157,22 @@ ta thấy, khi cung cấp vào bộ đệm thì địa chỉ sẽ tăng dần đ
 
 Phần này chúng ta sẽ hiểu chương trình có gì và sẽ hoạt động thế nào, các cơ chế bảo mật hiện có. Đầu tiên chúng ta nói đến ghidra và soi tổng quan xem, cấu trúc lẫn các hàm bên trong đó có gì:
 
+<table>
+<tr>
+<td>
+
 <p align="center">
 	<img src="image/image0.png" alt="ghidra debug">
 </p>
 
+</td>
+<td>
+
 ở đây là chương trình chính của chúng ta, phần `init()` có trong đoạn mã khuyến nghị bỏ qua, vì phần đấy cấp phát bộ nhớ (không quá quan trọng). Cấu trúc của bài này khá đơn giản, in ra một chuỗi `Say something:` và yêu cầu nhập đầu vào cho hàm `gets()` truyền sang bộ đệm. Thoáng qua, ta đã thấy một lỗi buffer overflow do không kiểm tra trước kích thước và giới hạn của hàm `gets()`.
+
+</td>
+</tr>
+</table>
 
 Kế tiếp, chúng ta tiến hành kiểm tra các cơ chế bảo vệ với `checksec`. 
 
