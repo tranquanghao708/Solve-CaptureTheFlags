@@ -31,11 +31,11 @@
 ## 1.Tổng quan về ROPchain
 ### 1.1 ROPchain là gì?
 
-Là một chuỗi dùng các hàm, thanh ghi, lệnh hợp ngữ có sẵn trong chương trình (ROP) để nối thành một luồng thực thi (chương trình nhỏ) theo ý định của attacker nếu đã chiếm được quyền điều khiển (thường thao túng RIP với BOF vulnerability)
+  Là một chuỗi dùng các hàm, thanh ghi, lệnh hợp ngữ có sẵn trong chương trình (ROP) để nối thành một luồng thực thi (chương trình nhỏ) theo ý định của attacker nếu đã chiếm được quyền điều khiển (thường thao túng RIP với BOF vulnerability)
 
 ### 1.2 ROPchain hoạt động ra sao?
 
-Khi chương trình hoạt động và xem như attacker đã thao túng được RIP. Hắn sẽ thực hiện viết 1 mã khai thác, nối các địa chỉ Gadget đã được tìm thấy trong `ROPgadget`. Thường cấu trúc như sau:
+  Khi chương trình hoạt động và xem như attacker đã thao túng được RIP. Hắn sẽ thực hiện viết 1 mã khai thác, nối các địa chỉ Gadget đã được tìm thấy trong `ROPgadget`. Thường cấu trúc như sau:
 
 ```
 ___________________________________________________________________
@@ -60,7 +60,7 @@ với giá trị `0`, trong C ta thường gán nó vào một biến và dùng 
 
 ### 1.3 Stack như thế nào khi ROP được thực thi?
 
-Stack luôn đi từ địa chỉ thấp xuống là chiều của nó. RSP luôn trỏ đến đỉnh của stack và RBP thường được lưu làm mốc của nó, cho sơ đồ :
+  Stack luôn đi từ địa chỉ thấp xuống là chiều của nó. RSP luôn trỏ đến đỉnh của stack và RBP thường được lưu làm mốc của nó, cho sơ đồ :
 
 ```
 	Địa chỉ cao
@@ -126,7 +126,7 @@ ________________________________________________________________________________
     Địa chỉ thấp (tiến về 0x0000...)
 ```
 
-Stack sẽ chuyển biến và các `return vaddr`, `saved RBP`, `canary` (nếu có) sẽ bị ghi đè bởi ký tự padding `'A'`. Khi đến các tầng bên dưới thì payload đầu vào sẽ khai triển/cung cấp các địa chỉ và tham số vào trong các tầng ngăn xếp. Về việc tràn sang địa chỉ cao hơn cũng khá dễ hiểu, ta cho một bộ đêm (buffer) chẳng hạn như `buf[16]`, địa chỉ đầu của bộ đệm là `0xffff12340` (minh họa). Theo lý thuyết, khi ta ghi các ký tự vào bộ đệm, địa chỉ sẽ tăng dần lên để chứa từng dữ liệu đó vào mỗi ô nhớ trong ngăn xếp, ví dụ ghi ký tự `'A'` vào bộ đệm:
+các giá trị trong khung ngăn xếp `return vaddr`, `saved RBP`, `canary` (nếu có) sẽ bị ghi đè bởi ký tự padding `'A'`. Khi đến các tầng bên dưới thì payload sẽ khai triển/cung cấp các địa chỉ và tham số vào trong các tầng ngăn xếp. Về việc tràn sang địa chỉ cao hơn cũng khá dễ hiểu, ta cho một bộ đệm (buffer) chẳng hạn như `buf[16]`, địa chỉ đầu của nó là `0xffff12340` (minh họa). Theo lý thuyết, khi ta ghi các ký tự vào bộ đệm, địa chỉ sẽ tăng dần lên để chứa từng dữ liệu đó vào mỗi ô nhớ trong ngăn xếp, ví dụ ghi ký tự `'A'` vào nó:
 
 <div align="center">
 
@@ -138,12 +138,12 @@ Stack sẽ chuyển biến và các `return vaddr`, `saved RBP`, `canary` (nếu
 </div>
 
 > [!NOTE]
-> Với C thông thường, kiểu dữ liệu `char` sau khi biên dịch đều chuyển thành `int`. Như thế, các ký tự `'A'` đều sẽ đổi thành mã ASCII tương đương
+> Với C thông thường, kiểu dữ liệu `char` sau khi biên dịch đều chuyển thành `int`. Vì vậy, các ký tự `'A'` đều sẽ đổi thành mã ASCII tương đương
 
-ta thấy, khi cung cấp vào bộ đệm thì địa chỉ sẽ tăng dần để chứa riêng các ký tự đầu vào. Như thế, khi vượt quá sức chứa của vùng nhớ đệm thì địa chỉ sẽ tăng dần lên các tầng ngăn xếp khác ở phía dưới, từ đó có thể ghi các địa chỉ đè lên các lớp vốn có như `return vaddr`, `saved RBP`, `canary` (nếu có) giống trên hình.
+ta thấy, khi cung cấp vào bộ đệm thì địa chỉ sẽ tăng dần để chứa riêng các ký tự đầu vào. Như thế, khi vượt quá sức chứa của vùng nhớ ấy thì địa chỉ sẽ tăng dần lên các tầng ngăn xếp khác ở phía dưới, từ đó có thể ghi các địa chỉ đè lên các lớp vốn có như `return vaddr`, `saved RBP`, `canary` (nếu có) giống trên hình.
 
 > Để biết được địa chỉ thật của bộ đệm, nó thường xảy ra khi lệnh `sub rsp, 16` hay giá trị cao hơn thực thi trong chương trình. Ta chỉ cần cho lệnh đó chạy xong và xem đỉnh stack (giá trị RSP) là thấy địa chỉ thật của buffer
 
-- **Cách CPU fetch và thực thi các payload được ghi vào ngăn xếp?:** ta để ý, ở trong hình ngăn xếp trên, các tải trọng được cung cấp vào theo trinh tự có chủ đích của attacker. Vậy phần này sẽ giải thích, CPU sẽ thực thi điều đó như thế nào, đầu tiên cần phải hiểu rõ nó không thực thi toàn lệnh mà là các đoạn nhị phân theo quy tắc của ISA (instruction encode), dịch ra theo cấu trúc và sang hợp ngữ sẽ ra từng đoạn mã nhỏ, mỗi đoạn ấy thường điều khiển một tác vụ chi tiết trong máy tính
+- **Cách CPU fetch và thực thi các payload được ghi vào ngăn xếp?:** ta để ý, ở trong hình ngăn xếp trên, các tải trọng được cung cấp vào theo trình tự có chủ đích của attacker. Vậy phần này sẽ giải thích, CPU sẽ thực thi điều đó như thế nào, đầu tiên cần phải hiểu rõ nó không thực thi toàn lệnh mà là các đoạn nhị phân theo quy tắc của ISA (instruction encode), dịch ra theo cấu trúc và sang hợp ngữ sẽ ra từng đoạn mã nhỏ, mỗi đoạn ấy thường điều khiển một tác vụ chi tiết trong máy tính
 
-  Như thế, với ROPchain, nó là một mắt xích dây chuyền. Căn cứ vào hình minh họa, nếu địa chỉ `0xtufftuff` tại `return vaddr` được thực thi sau khi lệnh `ret` đã chạy, thì tương đương `RIP = 0xtufftuff (pop rdx)` sẽ được thực hiện và cộng 8 vào RSP. Ở đây, có một mắt xích là sau khi cộng theo quy tắc vào thanh ghi RSP, thì nó sẽ lia tới vùng ngăn xếp tiếp theo (nơi chứa địa chỉ trỏ tới giá trị `2`), mà lệnh `pop` trong hợp ngữ (ở trường hợp này) lại lấy địa chỉ trong stack hiện tại nghĩa là giá trị tại thanh ghi đỉnh của ngăn xếp vào cho rdx. Chính vì thế `rdx = 2`, tuy nhiên về thực tế nó sẽ tiếp tục thực hiện nếu gadget tuân theo kiểu `pop rdx; ret`, nếu không chương trình sẽ lỗi (thường là SIGSEGV)
+  Như thế, với ROPchain, nó là một mắt xích dây chuyền. Căn cứ vào hình minh họa, nếu địa chỉ `0xtufftuff` tại `return vaddr` được thực thi sau khi lệnh `ret` đã chạy, thì tương đương `RIP = 0xtufftuff (pop rdx)` sẽ được thực hiện và cộng 8 vào RSP. Ở đây, có một mắt xích là sau khi cộng theo quy tắc vào thanh ghi RSP, thì nó sẽ lia tới vùng ngăn xếp tiếp theo (nơi chứa địa chỉ trỏ tới giá trị `2`), mà lệnh `pop` trong hợp ngữ (ở trường hợp này) lại lấy địa chỉ trong stack hiện tại nghĩa là giá trị tại thanh ghi đỉnh của ngăn xếp vào cho rdx. Chính vì thế `rdx = 2`, tuy nhiên về thực tế nó sẽ tiếp tục thực hiện nếu gadget tuân theo kiểu `pop rdx; ret`, nếu không chương trình sẽ lỗi (thường là SIGSEGV). Một phần tùy thuộc vào gadget được cung cấp và hiện có trong chương trình mục tiêu.
