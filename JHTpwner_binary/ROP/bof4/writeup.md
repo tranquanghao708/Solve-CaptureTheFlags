@@ -113,8 +113,10 @@ ________________________________________________________________________________
 |                   |
 |   AAAAAAAAAAAA    | RBP     <-- [saved RBP cũ] Bị ghi đè
 |-------------------|
-| canary / AAAAAAAA | RBP-8   <-- padding
-|-------------------|
+| canary / AAAAAAAA | RBP-8   <-- Ghi đè vào, không phải chương trình nào cũng
+|                   |             có canary. Với canary thật thì có thể sẽ lỗi
+|-------------------|             từ ngay khi nó bị ghi đè
+|                   |
 |   AAAAAAAAAAAA    |         \
 |   AAAAAAAAAAAA    |          } Vùng Local val 
 |   AAAAAAAAAAAA    |         /
@@ -124,6 +126,20 @@ ________________________________________________________________________________
     Địa chỉ thấp (tiến về 0x0000...)
 ```
 
-Stack sẽ chuyển biến và các `return vaddr`, `saved RBP`, `canary` (nếu có) sẽ bị ghi đè bởi ký tự padding `'A'`. Khi đến các tầng bên dưới thì payload đầu vào sẽ khai triển/cung cấp các địa chỉ và tham số vào trong các tầng ngăn xếp.
+Stack sẽ chuyển biến và các `return vaddr`, `saved RBP`, `canary` (nếu có) sẽ bị ghi đè bởi ký tự padding `'A'`. Khi đến các tầng bên dưới thì payload đầu vào sẽ khai triển/cung cấp các địa chỉ và tham số vào trong các tầng ngăn xếp. Về việc tràn sang địa chỉ cao hơn cũng khá dễ hiểu, ta cho một bộ đêm (buffer) chẳng hạn như `buf[16]`, địa chỉ đầu của bộ đệm là `0xffff12340`. Theo lý thuyết, khi ta ghi các ký tự vào bộ đệm, địa chỉ sẽ tăng dần lên để chứa từng dữ liệu đó vào mỗi ô nhớ trong ngăn xếp, ví dụ ghi ký tự `'A'` vào bộ đệm:
+
+<div align="center">
+
+| bộ đệm | `buf[0]` | `buf[1]` | `buf[2]` | `buf[3]` |
+|-|-|-|-|-|
+| Ascii `'A'` | `0x41` | `0x41` | `0x41` | `0x41` |
+| địa chỉ | `0xffff12340` | `0xffff12341` | `0xffff12342` | `0xffff12343` |
+
+</div>
+
+> [!NOTE]
+> Với C thông thường, kiểu dữ liệu `char` sau khi biên dịch đều chuyển thành `int`. Như thế, các ký tự `'A'` đều sẽ đổi thành mã ASCII tương đương
+
+ta thấy, khi cung cấp vào bộ đệm thì địa chỉ sẽ tăng dần để chứa riêng các ký tự đầu vào. Như thế, khi vượt quá sức chứa của vùng nhớ đệm thì địa chỉ sẽ tăng dần lên các tầng ngăn xếp khác ở phía dưới, từ đó có thể ghi các địa chỉ đè lên các lớp vốn có như `return vaddr`, `saved RBP`, `canary` (nếu có) giống trên hình.
 
 - **Cách CPU patch và thực thi các payload được ghi vào ngăn xếp?:** ta để ý
