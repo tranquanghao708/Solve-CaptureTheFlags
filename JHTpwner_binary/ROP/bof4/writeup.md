@@ -92,36 +92,36 @@ ________________________________________________________________________________
 được thực thi, thì stack sẽ trông như sau:
 
 ```
-	Địa chỉ cao
+Địa chỉ cao (tiến về 0x7ffff...)
 
-|   AAAAAAAAAAAA    | RBP+8 ( ret đã bị ghi đè)
+Địa chỉ cao (Stack frame của hàm cha / vùng ghi tràn lên)
+
+|    (hàm đích)     | RBP+56  <-- 
 |-------------------|
-|   AAAAAAAAAAAA    | <-- RBP đã bị ghi đè
+|         0         | RBP+48  <-- Tham số cho gadget 3 (pop rdi lấy số 0)
 |-------------------|
-|   AAAAAAAAAAAA    | RBP-8		<-- Cái này cũng ko ngoại lệ
-|                   |	
-|-------------------|                ________
-|         0         | <-- ghi đè gadget 1    |
-|-------------------|                        |
-|    0xbeefbeef     | <-- tham số            |
-|-------------------|                        |
-|        1          | <-- ghi đè gadget 2    \
-|-------------------|                         } Lưu ý : đây là vùng local val
-|                   |                         } nên địa chỉ sẽ đi từ thấp -> cao
-|    0x13371337     |                        /
-|-------------------|                        |
-|        2          | <-- ghi đè gadget 3    |
-|-------------------|                ________|
+|    0xbeefbeef     | RBP+40  <-- Gadget 3 (vd: pop rdi; ret)
+|-------------------|
+|         1         | RBP+32  <-- Tham số cho gadget 2 (pop rsi lấy số 1)
+|-------------------|
+|    0x13371337     | RBP+24  <-- Gadget 2 (vd: pop rsi; ret)
+|-------------------|
+|         2         | RBP+16  <-- Tham số cho gadget 1 (pop rdx lấy số 2)
+|-------------------|
+|    0xtufftuff     | RBP+8   <-- [return vaddr cũ] Gadget 1 (vd: pop rdx; ret)
+|===================|             (Ngay sau lệnh leave, RSP trỏ ĐÚNG VÀO ĐÂY!)
 |                   |
-|    0xtufftuff     | RSP     <-- Khi ret, RIP = [RSP] và RSP + 8.
-|-------------------|             Nó thực thi địa chỉ 0xtufftuff.
-                                  tương đương với lệnh pop rdx, lệnh
-                                  sẽ lấy giá trị 2 vào thanh ghi rdx
-                                  vì sau khi thực thi pop rdx thì RSP + 8
-                                  xuống tầng ngăn xếp có địa chỉ trỏ
-                                  tới giá trị 2. Tương tự với tầng trên
+|   AAAAAAAAAAAA    | RBP     <-- [saved RBP cũ] Bị ghi đè
+|-------------------|
+| canary / AAAAAAAA | RBP-8   <-- padding
+|-------------------|
+|   AAAAAAAAAAAA    |         \
+|   AAAAAAAAAAAA    |          } Vùng Local val 
+|   AAAAAAAAAAAA    |         /
+|-------------------|
+|     RSP (cũ)      | <-- Đỉnh stack của hàm đang chạy (trước lệnh leave; ret)
 
-	Địa chỉ thấp
+    Địa chỉ thấp (tiến về 0x0000...)
 ```
 
 Stack sẽ chuyển biến và các `return vaddr`, `saved RBP`, `canary` (nếu có) sẽ bị ghi đè bởi ký tự padding `'A'`. Khi đến các tầng bên dưới thì payload đầu vào sẽ khai triển/cung cấp các địa chỉ và tham số vào trong các tầng ngăn xếp.
