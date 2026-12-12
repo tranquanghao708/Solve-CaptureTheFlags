@@ -25,7 +25,8 @@
 - 4.Khai thác và kết quả
   - 4.1 Chạy mã khai thai và cấu hình
   - 4.2 Kết quả
-- 5.Tài liệu tham khảo
+- 5.Tổng kết
+- 6.Tài liệu tham khảo
 
 ---
 
@@ -152,3 +153,20 @@ ta thấy, khi cung cấp vào bộ đệm thì địa chỉ sẽ tăng dần đ
 ---
 
 ## 2.Debug và dịch ngược binary
+### 2.1 Lỗ hổng hiện có
+
+Phần này chúng ta sẽ hiểu chương trình có gì và sẽ hoạt động thế nào, các cơ chế bảo mật hiện có. Đầu tiên chúng ta nói đến ghidra và soi tổng quan xem, cấu trúc lẫn các hàm bên trong đó có gì:
+
+<p align="center">
+	<img src="image/image0.png" alt="ghidra debug">
+</p>
+
+ở đây là chương trình chính của chúng ta, phần `init()` có trong đoạn mã khuyến nghị bỏ qua, vì phần đấy cấp phát bộ nhớ (không quá quan trọng). Cấu trúc của bài này khá đơn giản, in ra một chuỗi `Say something:` và yêu cầu nhập đầu vào cho hàm `gets()` truyền sang bộ đệm. Thoáng qua, ta đã thấy một lỗi buffer overflow do không kiểm tra trước kích thước và giới hạn của hàm `gets()`.
+
+Kế tiếp, chúng ta tiến hành kiểm tra các cơ chế bảo vệ với `checksec`. 
+
+<p align="center">
+	<img src="image/image1.png" alt="checksec">
+</p>
+
+như thế, kết quả cho thấy chương trình không pie, điều này khiến nhị phân và cấu trúc vốn có từ khi biên dịch của nó không thể bị can thiệp bởi cơ chế như ASLR, các địa chỉ của nó luôn cố định cho mỗi lần chạy. Kế tiếp, là cờ NX (không cho thực thi trên ngăn xếp) và cuối cùng đáng thấy và để ý nhất đó là canary, nhìn vào cứ ngỡ là không thi hành khai thác được lỗi tràn bộ đệm, nhưng hãy nhìn lại hình ảnh debug của ghidra ta thấy hoàn toàn không có câu điều kiện nào liên quan tới cơ chế này, nên nó không hoạt động.
