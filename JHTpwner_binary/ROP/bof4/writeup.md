@@ -65,20 +65,60 @@ Stack luôn đi từ địa chỉ thấp xuống là chiều của nó. RSP luô
 ```
 	Địa chỉ cao
 
-|	return vaddr	| RBP+8
+|   return vaddr    | RBP+8
 |-------------------|
-| 	saved RBP	    | <-- RBP nằm ở đây luôn được lưu làm mốc
+|   saved RBP       | <-- RBP nằm ở đây luôn được lưu làm mốc
 |-------------------|
-| 	 canary     	| RBP-8		<-- Cái này ko phải hàm nào cũng có.
-|					|	  		Nhưng nó sẽ padding lên nếu không có
+|    canary         | RBP-8		<-- Cái này ko phải hàm nào cũng có.
+|                   |	  		Nhưng nó sẽ padding lên nếu không có
 |-------------------|
-|	Local val		|
-|	buffer	        |
+|   Local val       |
+|   buffer          |
 |-------------------|
-|		RSP			| <-- đây là đỉnh stack, thực tế nó phải qua thêm
+|      RSP          | <-- đây là đỉnh stack, thực tế nó phải qua thêm
 						  các biến môi trường và điều khác nữa trong linux
 						  nó không cố định suốt ở một chỗ đâu
 	Địa chỉ thấp
 ```
 
-nghĩa là đỉnh của nó luôn là địa chỉ thấp nhất. Vậy khi ROP được thực thi, 
+nghĩa là đỉnh của nó luôn là địa chỉ thấp nhất. Trước tiên, ta cần phải hiểu rõ dạng lỗi buffer overflow ở bài này sẽ ghi đè vào return vaddr là `RBP + 8`, khi đó nó sẽ làm tràn và ghi đè thêm `saved RBP`, `canary` (nếu có), `Local val` v.v.. Như thế khi một ROP như thế này :
+
+```
+________________________________________________________________________________________
+| padding 'A' tới RIP và ghi đè ret | 0xbeefbeef | 0 | 0x13371337 | 1 | 0xtufftuff | 2 |
+----------------------------------------------------------------------------------------
+```
+
+được thực thi, thì stack sẽ trông như sau:
+
+```
+	Địa chỉ cao
+
+|   AAAAAAAAAAAA    | RBP+8 ( ret đã bị ghi đè)
+|-------------------|
+|   AAAAAAAAAAAA    | <-- RBP đã bị ghi đè
+|-------------------|
+|   AAAAAAAAAAAA    | RBP-8		<-- Cái này cũng ko ngoại lệ
+|                   |	
+|-------------------|
+|   0xbeefbeef      | <-- ghi đè gadget 1
+|-------------------|
+|        0          | <-- tham số
+|-------------------|
+|   0x13371337      | <-- ghi đè gadget 2
+|-------------------|
+|        1          | 
+|-------------------|
+|   0xtufftuff      | <-- ghi đè gadget 3
+|-------------------|
+|        2          |
+|-------------------|
+|      RSP          | <-- đây là đỉnh stack, thực tế nó phải qua thêm
+						  các biến môi trường và điều khác nữa trong linux
+						  nó không cố định suốt ở một chỗ đâu
+	Địa chỉ thấp
+```
+
+Stack sẽ chuyển biến và các `return vaddr`, `saved RBP`, `canary` (nếu có) sẽ bị ghi đè bởi ký tự padding `'A'`. Khi đến các tầng bên dưới thì chúng sẽ khai triển các địa chỉ và tham số ở payload vào trong các tầng ngăn xếp.
+
+- **Cách CPU patch và thực thi các payload được ghi vào ngăn xếp?:** ta để ý
