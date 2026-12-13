@@ -167,7 +167,7 @@ ________________________________________________________________________________
     Địa chỉ thấp (tiến về 0x0000...)
 ```
 
-với lệnh `leave` tương đương `mov rsp, rbp; pop rbp`, điều đầu tiên RSP sẽ có các ký tự padding và giá trị của RSP giống RBP (`RSP = RBP`) vì `pop` lấy giá trị tại khu vực mà RSP đang trỏ trong ngăn xếp và gán vào cho RBP nên nó sẽ tăng thêm 8 (`RSP + 8`), như thế nó sẽ trỏ tới đúng vào return address, `ret` sẽ lấy địa chỉ trong đó gán vào RIP rồi thực thi.
+với lệnh `leave` tương đương `mov rsp, rbp; pop rbp`, điều đầu tiên RSP sẽ có các ký tự padding và giá trị của RSP giống RBP (`RSP = RBP`) vì `pop rbp` lấy giá trị tại khu vực mà RSP đang trỏ trong ngăn xếp và gán vào cho RBP nên nó sẽ tăng thêm 8 (`RSP + 8`), như thế nó sẽ trỏ tới đúng vào return address, `ret` sẽ lấy địa chỉ trong đó gán vào RIP rồi thực thi.
 
 > Sau khi lệnh `pop` được chạy để cung cấp giá trị vùng nhớ mà RSP hiện đang trỏ tới trong stack vào bất thanh ghi nào, RSP luôn được tăng thêm 8.
 
@@ -189,9 +189,9 @@ ta thấy, khi cung cấp vào bộ đệm thì địa chỉ sẽ tăng dần đ
 
 > Để biết được địa chỉ thật của bộ đệm, nó thường xảy ra khi lệnh `sub rsp, 16` hay giá trị cao hơn thực thi trong chương trình. Ta chỉ cần cho lệnh đó chạy xong và xem đỉnh stack (giá trị RSP) là thấy địa chỉ thật của buffer
 
-- **Cách CPU fetch và thực thi các payload được ghi vào ngăn xếp?:** ta để ý, ở trong hình ngăn xếp trên, các tải trọng được cung cấp vào theo trình tự có chủ đích của attacker. Vậy phần này sẽ giải thích, CPU sẽ thực thi điều đó như thế nào, đầu tiên cần phải hiểu rõ nó không thực thi toàn lệnh mà là các đoạn nhị phân theo quy tắc của ISA (instruction encode), dịch ra theo cấu trúc và sang hợp ngữ sẽ ra từng đoạn mã nhỏ, mỗi đoạn ấy thường điều khiển một tác vụ chi tiết trong máy tính
+- **Cách CPU fetch và thực thi các payload được ghi vào ngăn xếp?:** ta để ý, ở trong hình ngăn xếp trên, các tải trọng được cung cấp vào theo trình tự có chủ đích của attacker. Vậy phần này sẽ giải thích, luồng thực thi của nó như thế nào, ta cần hiểu rõ CPU chỉ hiểu và chạy các mã nhị phân, nó tuân theo cấu trúc của instruction encode chuẩn ISA, nghĩa là nó chạy tuần tự các lệnh (không nhiều thứ cùng lúc).
 
-  Như thế, với ROPchain, nó là một mắt xích dây chuyền. Căn cứ vào hình minh họa, nếu địa chỉ `0xtufftuff` tại return address được thực thi sau khi lệnh `ret` đã chạy, thì tương đương `RIP = 0xtufftuff (pop rdx)` sẽ được thực hiện và cộng 8 vào RSP. Ở đây, có một mắt xích là sau khi cộng theo quy tắc vào thanh ghi RSP, thì nó sẽ lia tới vùng ngăn xếp có địa chỉ cao hơn (nơi chứa địa chỉ trỏ tới giá trị `2`), mà lệnh `pop` trong hợp ngữ (ở trường hợp này) lại lấy địa chỉ trong stack hiện tại (sau khi cộng 8) nghĩa là giá trị tại thanh ghi đỉnh của ngăn xếp vào cho rdx. Chính vì thế `rdx = 2`, tuy nhiên về thực tế nó sẽ tiếp tục thực hiện nếu Gadget tuân theo kiểu `pop rdx; ret`, nếu không chương trình sẽ lỗi (thường là SIGSEGV). Một phần tùy thuộc vào Gadget được cung cấp và hiện có trong chương trình mục tiêu.
+  Như thế, với ROPchain, nó là một mắt xích dây chuyền. Căn cứ vào hình minh họa, nếu địa chỉ `0xtufftuff` tại return address được thực thi sau khi lệnh `ret` đã chạy, thì tương đương `RIP = 0xtufftuff (pop rdx)` sẽ được thực hiện và cộng 8 vào RSP (`RSP + 8`). Ở đây, sau khi cộng theo quy tắc vào thanh ghi RSP, thì nó sẽ lia tới vùng ngăn xếp có địa chỉ cao hơn (nơi chứa địa chỉ trỏ tới giá trị `2`), mà lệnh `pop` trong hợp ngữ (ở trường hợp này) lại lấy địa chỉ trong stack hiện tại (sau khi cộng 8) nghĩa là giá trị tại thanh ghi đỉnh của ngăn xếp vào cho rdx. Chính vì thế `rdx = 2`, tuy nhiên về thực tế nó sẽ tiếp tục thực hiện nếu Gadget tuân theo kiểu `pop rdx; ret`, nếu không chương trình sẽ lỗi (thường là SIGSEGV). Một phần tùy thuộc vào Gadget được cung cấp và hiện có trong chương trình mục tiêu.
 
 ---
 
@@ -227,7 +227,20 @@ Kế tiếp, chúng tôi tiến hành kiểm tra các cơ chế bảo vệ với
 	</kbd>
 </p>
 
-như thế, kết quả cho thấy chương trình `NO-PIE`, điều này khiến nhị phân và cấu trúc vốn có từ khi biên dịch của nó không thể bị can thiệp bởi cơ chế như ASLR, các địa chỉ của nó luôn cố định cho mỗi lần chạy. Tiếp theo, là cờ `NX` (không cho thực thi trên ngăn xếp) và cuối cùng đáng để ý nhất đó là canary, nhìn vào cứ ngỡ là không thi hành khai thác được lỗi tràn bộ đệm, nhưng hãy nhìn lại hình ảnh debug của ghidra ta thấy hoàn toàn không có câu điều kiện nào liên quan tới cơ chế này, nên nó không hoạt động.
+như thế, kết quả cho thấy chương trình :
+- `NO-PIE`: điều này khiến nhị phân và cấu trúc vốn có từ khi biên dịch của nó không thể bị can thiệp bởi cơ chế như ASLR, các địa chỉ của nó luôn cố định cho mỗi lần chạy.
+- `NX enabled`: không cho thực thi trên ngăn xếp.
+- `Canary found`: đây là điều đáng để ý nhất, nhìn vào cứ ngỡ là không thi hành khai thác được lỗi tràn bộ đệm, nhưng hãy nhìn lại hình ảnh debug của ghidra ta thấy hoàn toàn không có câu điều kiện nào liên quan tới cơ chế này.
+
+**Từ kết luận trên chúng tôi rút ra một lưu ý:** `checksec` báo "Canary Found" không có nghĩa là tất cả các hàm trong binary đều được bảo vệ bằng stack canary, nó cho biết binary có dấu hiệu sử dụng cơ chế stack protector. Nhưng riêng thông tin đó chưa đủ kết luận là cái ta nhắm tới được bảo vệ, vậy nên `main()` không có cơ chế này, tuy nhiên `printf()` lại tồn tại nó:
+
+<p align="center">
+	<kbd>
+	<img src="image/image3.png" alt="checksec"/>
+	</kbd>
+</p>
+
+đó cũng là lý do `checksec` đưa ra kết quả chương trình có sử dụng canary.
 
 ### 3.2 Xác định buffer address
 
