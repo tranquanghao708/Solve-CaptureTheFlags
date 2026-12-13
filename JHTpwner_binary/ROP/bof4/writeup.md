@@ -1,4 +1,4 @@
-# Report : Solve bài ROPchain mức căn bản của anh Trí pwner
+# Report : Solve bài ROPchain
 
 > Ngày bắt đầu viết : 11/12/2026 - Ngày hoàn thành :
 
@@ -11,18 +11,18 @@
   - [2.3 Stack như thế nào khi ROP được thực thi?](#23-stack-như-thế-nào-khi-rop-được-thực-thi)
 - [3.Debug và dịch ngược binary](#3debug-và-dịch-ngược-binary)
   - [3.1 Lỗ hổng hiện có](#31-lỗ-hổng-hiện-có)
-  - [3.2 Xác định buffer vaddr](#32-xác-định-buffer-vaddr)
+  - [3.2 Xác định buffer address](#32-xác-định-buffer-address)
   - 3.3 Tính offset
   - 3.4 Tìm Gadget phù hợp
 - 4.Phân tích và gia công mã khai thác
-  - 4.1 Tính và phân tích stack để soạn gadget
+  - 4.1 Tính và phân tích stack để soạn Gadget
   - 4.2 Gia công mã khai thác
     - 4.2.1 Soạn biến chứa địa chỉ Gadget
     - 4.2.2 Gửi địa chỉ qua memset và padding
     - 4.2.3 Đa tiến trình với `fork()` và `execl()`
     - 4.2.4 C2 điều khiển shell với 2D communicate
 - 5.Khai thác và kết quả
-  - 5.1 Chạy mã khai thai và cấu hình
+  - 5.1 Chạy mã khai thác và cấu hình
   - 5.2 Kết quả
 - 6.Tổng kết
 - 7.Tài liệu tham khảo
@@ -61,12 +61,12 @@ các thông tin không xác định, chúng tôi đã tải bài nhị phân tr�
 
 ### 2.2 ROPchain hoạt động ra sao?
 
-  Khi chương trình hoạt động và xem như attacker đã thao túng được RIP. Hắn sẽ thực hiện viết 1 mã khai thác, nối các địa chỉ Gadget đã được tìm thấy trong `ROPgadget`. Thường cấu trúc như sau:
+  Khi chương trình hoạt động và xem như attacker đã thao túng được RIP. Họ sẽ thực hiện viết 1 mã khai thác, nối các địa chỉ Gadget đã được tìm thấy trong công cụ `ROPgadget`. Thường cấu trúc như sau:
 
 ```
-___________________________________________________________________
-| padding tới RIP | vaddr_gadget1 | vaddr_gadget2 | vaddr_gadget3 |
--------------------------------------------------------------------
+_________________________________________________________________________
+| padding tới RIP | Gadget_address1 | Gadget_address2 | Gadget_address3 |
+-------------------------------------------------------------------------
 ```
 
 ví dụ với thanh ghi, nếu họ muốn nối lại theo `rax = 0, rdi = 1, rdx = 2`. Biết nó có địa chỉ như sau:
@@ -82,7 +82,7 @@ ______________________________________________________________________
 ----------------------------------------------------------------------
 ```
 
-với giá trị `0`, trong C ta thường gán nó vào một biến và dùng `memset()` lấy địa chỉ cung cấp theo offset 8byte ở ngành kiến trúc 64bit.
+với giá trị `0`, trong C ta thường gán nó vào một biến và dùng `memset()` lấy địa chỉ cung cấp theo offset 8byte ở kiến trúc 64bit.
 
 ### 2.3 Stack như thế nào khi ROP được thực thi?
 
@@ -91,15 +91,15 @@ với giá trị `0`, trong C ta thường gán nó vào một biến và dùng 
 ```
 	Địa chỉ cao
 
-|   return vaddr    | RBP+8
+|  return address   | RBP+8
 |-------------------|
 |   saved RBP       | <-- RBP nằm ở đây luôn được lưu làm mốc
 |-------------------|
 |    canary         | RBP-8	  <-- Cái này ko phải hàm nào cũng có.
 |                   |             Nhưng nó sẽ padding lên nếu không có
 |-------------------|
-|   Local val       |
-|   buffer          |
+| Local variables   |
+|     buffer        |
 |-------------------|
 |      RSP          | <-- đây là đỉnh stack, thực tế nó phải qua thêm
                           các biến môi trường và điều khác nữa trong linux
@@ -107,7 +107,7 @@ với giá trị `0`, trong C ta thường gán nó vào một biến và dùng 
 	Địa chỉ thấp
 ```
 
-nghĩa là đỉnh của nó luôn là địa chỉ thấp nhất. Trước tiên, ta cần phải hiểu rõ dạng lỗi buffer overflow ở bài này sẽ ghi đè vào return vaddr là `RBP + 8`, khi đó nó sẽ làm tràn và ghi đè thêm `saved RBP`, `canary` (nếu có), `Local val` v.v.. Như thế khi một ROP như thế này :
+nghĩa là đỉnh của nó luôn là địa chỉ thấp nhất. Trước tiên, ta cần phải hiểu rõ dạng lỗi buffer overflow ở bài này sẽ ghi đè vào return address là `RBP + 8`, khi đó nó sẽ làm tràn và ghi đè thêm saved RBP, canary (nếu có), local variables và nhiều hơn nữa. Như thế khi một ROP như thế này :
 
 ```
 ________________________________________________________________________________________
@@ -124,17 +124,17 @@ ________________________________________________________________________________
 
 |    (hàm đích)     | RBP+56  <-- 
 |-------------------|
-|         0         | RBP+48  <-- Tham số cho gadget 3 (pop rdi lấy số 0)
+|         0         | RBP+48  <-- Tham số cho Gadget 3 (pop rdi lấy số 0)
 |-------------------|
 |    0xbeefbeef     | RBP+40  <-- Gadget 3 (vd: pop rdi; ret)
 |-------------------|
-|         1         | RBP+32  <-- Tham số cho gadget 2 (pop rsi lấy số 1)
+|         1         | RBP+32  <-- Tham số cho Gadget 2 (pop rsi lấy số 1)
 |-------------------|
 |    0x13371337     | RBP+24  <-- Gadget 2 (vd: pop rsi; ret)
 |-------------------|
-|         2         | RBP+16  <-- Tham số cho gadget 1 (pop rdx lấy số 2)
+|         2         | RBP+16  <-- Tham số cho Gadget 1 (pop rdx lấy số 2)
 |-------------------|
-|    0xtufftuff     | RBP+8   <-- [return vaddr cũ] Gadget 1 (vd: pop rdx; ret)
+|    0xtufftuff     | RBP+8   <-- [return address cũ] Gadget 1 (vd: pop rdx; ret)
 |===================|             (Ngay sau lệnh leave, RSP trỏ ĐÚNG VÀO ĐÂY!)
 |                   |
 |   AAAAAAAAAAAA    | RBP     <-- [saved RBP cũ] Bị ghi đè
@@ -152,7 +152,7 @@ ________________________________________________________________________________
     Địa chỉ thấp (tiến về 0x0000...)
 ```
 
-các giá trị trong khung ngăn xếp `return vaddr`, `saved RBP`, `canary` (nếu có) sẽ bị ghi đè bởi ký tự padding `'A'`. Khi đến các tầng bên dưới thì payload sẽ khai triển/cung cấp các địa chỉ và tham số vào trong các tầng ngăn xếp. Về việc tràn sang địa chỉ cao hơn cũng khá dễ hiểu, ta cho một bộ đệm (buffer) chẳng hạn như `buf[16]`, địa chỉ đầu của nó là `0xffff12340` (minh họa). Theo lý thuyết, khi ta ghi các ký tự vào bộ đệm, địa chỉ sẽ tăng dần lên để chứa từng dữ liệu đó vào mỗi ô nhớ trong ngăn xếp, ví dụ ghi ký tự `'A'` vào nó:
+các giá trị trong khung ngăn xếp return address, saved RBP, canary (nếu có) sẽ bị ghi đè bởi ký tự padding `'A'`. Khi đến các tầng bên dưới thì payload sẽ khai triển/cung cấp các địa chỉ và tham số vào trong các tầng ngăn xếp. Về việc tràn sang địa chỉ cao hơn cũng khá dễ hiểu, ta cho một bộ đệm (buffer) chẳng hạn như `buf[16]`, địa chỉ đầu của nó là `0xffff12340` (minh họa). Theo lý thuyết, khi ta ghi các ký tự vào bộ đệm, địa chỉ sẽ tăng dần lên để chứa từng dữ liệu đó vào mỗi ô nhớ trong ngăn xếp, ví dụ ghi ký tự `'A'` vào nó:
 
 <div align="center">
 
@@ -166,13 +166,13 @@ các giá trị trong khung ngăn xếp `return vaddr`, `saved RBP`, `canary` (n
 > [!NOTE]
 > Với C thông thường, kiểu dữ liệu `char` sau khi biên dịch đều chuyển thành `int`. Vì vậy, các ký tự `'A'` đều sẽ đổi thành mã ASCII tương đương
 
-ta thấy, khi cung cấp vào bộ đệm thì địa chỉ sẽ tăng dần để chứa riêng các ký tự đầu vào. Như thế, khi vượt quá sức chứa của vùng nhớ ấy thì địa chỉ vẫn lớn dần lên các tầng ngăn xếp khác ở phía dưới, từ đó có thể ghi các địa chỉ đè lên các lớp vốn có như `return vaddr`, `saved RBP`, `canary` (nếu có) giống trên hình.
+ta thấy, khi cung cấp vào bộ đệm thì địa chỉ sẽ tăng dần để chứa riêng các ký tự đầu vào. Như thế, khi vượt quá sức chứa của vùng nhớ ấy thì địa chỉ vẫn lớn dần lên các tầng ngăn xếp khác ở phía dưới, từ đó có thể ghi các địa chỉ đè lên các lớp vốn có trong stack frame quan trọng được nêu trên giống trong hình minh họa.
 
 > Để biết được địa chỉ thật của bộ đệm, nó thường xảy ra khi lệnh `sub rsp, 16` hay giá trị cao hơn thực thi trong chương trình. Ta chỉ cần cho lệnh đó chạy xong và xem đỉnh stack (giá trị RSP) là thấy địa chỉ thật của buffer
 
 - **Cách CPU fetch và thực thi các payload được ghi vào ngăn xếp?:** ta để ý, ở trong hình ngăn xếp trên, các tải trọng được cung cấp vào theo trình tự có chủ đích của attacker. Vậy phần này sẽ giải thích, CPU sẽ thực thi điều đó như thế nào, đầu tiên cần phải hiểu rõ nó không thực thi toàn lệnh mà là các đoạn nhị phân theo quy tắc của ISA (instruction encode), dịch ra theo cấu trúc và sang hợp ngữ sẽ ra từng đoạn mã nhỏ, mỗi đoạn ấy thường điều khiển một tác vụ chi tiết trong máy tính
 
-  Như thế, với ROPchain, nó là một mắt xích dây chuyền. Căn cứ vào hình minh họa, nếu địa chỉ `0xtufftuff` tại `return vaddr` được thực thi sau khi lệnh `ret` đã chạy, thì tương đương `RIP = 0xtufftuff (pop rdx)` sẽ được thực hiện và cộng 8 vào RSP. Ở đây, có một mắt xích là sau khi cộng theo quy tắc vào thanh ghi RSP, thì nó sẽ lia tới vùng ngăn xếp có địa chỉ cao hơn (nơi chứa địa chỉ trỏ tới giá trị `2`), mà lệnh `pop` trong hợp ngữ (ở trường hợp này) lại lấy địa chỉ trong stack hiện tại (sau khi cộng 8) nghĩa là giá trị tại thanh ghi đỉnh của ngăn xếp vào cho rdx. Chính vì thế `rdx = 2`, tuy nhiên về thực tế nó sẽ tiếp tục thực hiện nếu gadget tuân theo kiểu `pop rdx; ret`, nếu không chương trình sẽ lỗi (thường là SIGSEGV). Một phần tùy thuộc vào gadget được cung cấp và hiện có trong chương trình mục tiêu.
+  Như thế, với ROPchain, nó là một mắt xích dây chuyền. Căn cứ vào hình minh họa, nếu địa chỉ `0xtufftuff` tại return address được thực thi sau khi lệnh `ret` đã chạy, thì tương đương `RIP = 0xtufftuff (pop rdx)` sẽ được thực hiện và cộng 8 vào RSP. Ở đây, có một mắt xích là sau khi cộng theo quy tắc vào thanh ghi RSP, thì nó sẽ lia tới vùng ngăn xếp có địa chỉ cao hơn (nơi chứa địa chỉ trỏ tới giá trị `2`), mà lệnh `pop` trong hợp ngữ (ở trường hợp này) lại lấy địa chỉ trong stack hiện tại (sau khi cộng 8) nghĩa là giá trị tại thanh ghi đỉnh của ngăn xếp vào cho rdx. Chính vì thế `rdx = 2`, tuy nhiên về thực tế nó sẽ tiếp tục thực hiện nếu Gadget tuân theo kiểu `pop rdx; ret`, nếu không chương trình sẽ lỗi (thường là SIGSEGV). Một phần tùy thuộc vào Gadget được cung cấp và hiện có trong chương trình mục tiêu.
 
 ---
 
@@ -210,8 +210,8 @@ Kế tiếp, chúng tôi tiến hành kiểm tra các cơ chế bảo vệ với
 
 như thế, kết quả cho thấy chương trình không pie, điều này khiến nhị phân và cấu trúc vốn có từ khi biên dịch của nó không thể bị can thiệp bởi cơ chế như ASLR, các địa chỉ của nó luôn cố định cho mỗi lần chạy. Tiếp theo, là cờ NX (không cho thực thi trên ngăn xếp) và cuối cùng đáng để ý nhất đó là canary, nhìn vào cứ ngỡ là không thi hành khai thác được lỗi tràn bộ đệm, nhưng hãy nhìn lại hình ảnh debug của ghidra ta thấy hoàn toàn không có câu điều kiện nào liên quan tới cơ chế này, nên nó không hoạt động.
 
-### 3.2 Xác định buffer vaddr
+### 3.2 Xác định buffer address
 
-Chúng tôi cần địa chỉ của bộ đệm để tính offset cho padding, có thể dùng công cụ như `pwn cyclic -l` để xác định. Tuy nhiên, do nó có thể giải thích vì sao `pwn cyclic` lại xác định được khoảng cách ấy, nên địa chỉ này và cũng làm bằng chứng khá tốt để khẳng định đó là offset cần để padding đến return vaddr.
+Chúng tôi cần địa chỉ của bộ đệm để tính offset cho padding, có thể dùng công cụ như `pwn cyclic -l` để xác định. Tuy nhiên, do nó có thể giải thích vì sao `pwn cyclic` lại xác định được khoảng cách ấy, nên địa chỉ này và cũng làm bằng chứng khá tốt để khẳng định đó là offset cần để padding đến return address.
 
-Theo lý thuyết kỹ thuật, để xác định đựa địa chỉ của bộ đệm (chúng thường ở trên ngăn xếp) ta cần tìm lệnh `sub rsp, 0x..` nghĩa là nó trừ đi để cấp phát một vùng nhớ trên stack theo hướng địa chỉ thấp dần xuống, chạy qua địa chỉ đó và trích xuất giá trị rsp, kết quả của nó chính là địa chỉ vùng đệm mà ta cần tìm. Muốn tìm vùng đệm ở hàm nào thì vào chính nó để làm việc, ta không thể tìm một lệnh cấp phát và xem nó như thể dành cho cả chương trình
+Theo lý thuyết kỹ thuật, để xác định địa chỉ của bộ đệm (chúng thường ở trên ngăn xếp) ta cần tìm lệnh `sub rsp, <value>` nghĩa là nó trừ đi để cấp phát một vùng nhớ trên stack theo hướng địa chỉ thấp dần xuống, chạy qua địa chỉ đó và trích xuất giá trị rsp, kết quả của nó chính là địa chỉ vùng đệm mà ta cần tìm. Muốn tìm vùng đệm ở hàm nào thì vào chính nó để làm việc, ta không thể tìm một lệnh cấp phát và xem nó như thể dành cho cả chương trình
