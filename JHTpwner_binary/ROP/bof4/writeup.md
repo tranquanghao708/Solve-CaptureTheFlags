@@ -57,20 +57,17 @@ các thông tin không xác định, chúng tôi đã tải bài nhị phân tr�
 ## 2.Tổng quan về ROPchain
 ### 2.1 ROPchain là gì?
 
-  Là một chuỗi dùng các lệnh hợp ngữ có sẵn trong chương trình (ROP) để nối thành một luồng thực thi (chương trình nhỏ) theo ý định của attacker và kết thúc bằng một lệnh chuyển điều khiển như (`ret`, `jmp`, `call`, `syscall`, `sysenter`) nếu đã chiếm được quyền điều khiển (thường thao túng RIP qua BOF vulnerability) trước đó.
+  Là một chuỗi dùng các lệnh hợp ngữ có sẵn trong chương trình (ROP) để nối thành một luồng thực thi (chương trình nhỏ) theo ý định của attacker và kết thúc bằng một lệnh chuyển điều khiển như (`ret`) nếu đã chiếm được quyền điều khiển (thường thao túng RIP qua BOF vulnerability) trước đó.
 
 Nếu có một địa chỉ, trỏ đến dãy lệnh assembly và kết thúc với các mã chuyển điều khiển nêu trên, thì đó được gọi là Gadget. Ví dụ:
 
 ```
-0x00000000004044cc : xor r10d, r10d ; xor esi, esi ; mov rax, rbx ; syscall
-0x0000000000403f7d : xor r8d, r8d ; mov ebp, 0x800000 ; jmp 0x403fa5
-0x0000000000403c10 : xor esi, esi ; mov rdi, rbp ; call qword ptr [rbp + 0x48]
 0x0000000000403e93 : xor eax, eax ; mov qword ptr [rbx + 0x18], rbx ; pop rbx ; ret
 ```
 
 > Trích xuất từ công cụ `ROPgadget`
 
-trong đó các địa chỉ như `0x00000000004044cc` trỏ đến các đoạn `xor r10d, r10d ; xor esi, esi ; mov rax, rbx ; syscall`, chúng thường đi với nhau gắn lại thành một chuỗi như thế, `syscall` là lệnh chuyển điều khiển có trong danh sách, đây là một Gadget. Tương tự với các đoạn phía dưới.
+trong đó các địa chỉ như `0x0000000000403e93` trỏ đến các đoạn `xor eax, eax ; mov qword ptr [rbx + 0x18], rbx ; pop rbx ; ret`, chúng thường đi với nhau gắn lại thành một chuỗi như thế, `ret` là lệnh chuyển điều khiển, đây là một Gadget.
 
 > [!NOTE]
 > Gadget không phải một hàm, nó là một đoạn mã ngắn (thường chỉ gồm 1 đến vài lệnh assembly kết thúc bằng các câu lệnh chuyển điều khiển) được trích xuất từ các hàm có sẵn để kẻ tấn công xâu chuỗi lại nhằm điều khiển luồng thực thi. Còn hàm là một khối mã hoàn chỉnh được lập trình viên viết ra để thực hiện một tác vụ cụ thể
@@ -102,7 +99,7 @@ với giá trị `0`, trong C ta thường gán nó vào một biến và dùng 
 
 ### 2.3 Stack như thế nào khi ROP được thực thi?
 
-  Stack luôn đi từ địa chỉ thấp xuống là chiều của nó. RSP luôn trỏ đến đỉnh của stack và RBP thường được lưu làm mốc của nó, cho sơ đồ :
+Stack chỉ đi từ địa chỉ thấp xuống là chiều của nó khi cấp phát thêm không gian, nếu dữ liệu ghi vào vùng đệm ấy thì địa chỉ vẫn tăng dần. RSP luôn trỏ đến đỉnh của ngăn xếp và RBP thường được lưu làm mốc (trong trường hợp hàm sử dụng frame pointer), cho sơ đồ :
 
 ```
 	Địa chỉ cao
@@ -152,7 +149,7 @@ ________________________________________________________________________________
 |-------------------|
 |         2         | RBP+16  <-- Tham số cho Gadget 1 (pop rdx lấy số 2)
 |-------------------|
-|    0xtufftuff     | RBP+8   <-- [return address cũ] Gadget 1 (vd: pop rdx; ret)
+|    0xtufftuff     | RBP+8   <-- [return address cũ] Gadget 1 (vd: pop rdx; ret)          
 |===================|             (Ngay sau lệnh leave, RSP trỏ ĐÚNG VÀO ĐÂY!)
 |                   |
 |   AAAAAAAAAAAA    | RBP     <-- [saved RBP cũ] Bị ghi đè
@@ -170,7 +167,11 @@ ________________________________________________________________________________
     Địa chỉ thấp (tiến về 0x0000...)
 ```
 
-các giá trị trong khung ngăn xếp return address, saved RBP, canary (nếu có) sẽ bị ghi đè bởi ký tự padding `'A'`. Khi đến các tầng bên dưới thì payload sẽ khai triển/cung cấp các địa chỉ và tham số vào trong các tầng ngăn xếp. Về việc tràn sang địa chỉ cao hơn cũng khá dễ hiểu, ta cho một bộ đệm (buffer) chẳng hạn như `buf[16]`, địa chỉ đầu của nó là `0xffff12340` (minh họa). Theo lý thuyết, khi ta ghi các ký tự vào bộ đệm, địa chỉ sẽ tăng dần lên để chứa từng dữ liệu đó vào mỗi ô nhớ trong ngăn xếp, ví dụ ghi ký tự `'A'` vào nó:
+với lệnh `leave` tương đương `mov rsp, rbp; pop rbp`, điều đầu tiên RSP sẽ có các ký tự padding và giá trị của RSP giống RBP (`RSP = RBP`) vì `pop` lấy giá trị tại khu vực mà RSP đang trỏ trong ngăn xếp và gán vào cho RBP nên nó sẽ tăng thêm 8 (`RSP + 8`), như thế nó sẽ trỏ tới đúng vào return address, `ret` sẽ lấy địa chỉ trong đó gán vào RIP rồi thực thi.
+
+> Sau khi lệnh `pop` được chạy để cung cấp giá trị vùng nhớ mà RSP hiện đang trỏ tới trong stack vào bất thanh ghi nào, RSP luôn được tăng thêm 8.
+
+Các giá trị trong khung ngăn xếp return address, saved RBP, canary (nếu có) sẽ bị ghi đè bởi ký tự padding `'A'`. Khi đến các tầng bên dưới thì payload sẽ khai triển/cung cấp các địa chỉ và tham số vào trong các tầng ngăn xếp. Về việc tràn sang địa chỉ cao hơn cũng khá dễ hiểu, ta cho một bộ đệm (buffer) chẳng hạn như `buf[16]`, địa chỉ đầu của nó là `0xffff12340` (minh họa). Theo lý thuyết, khi ta ghi các ký tự vào bộ đệm, địa chỉ sẽ tăng dần lên để chứa từng dữ liệu đó vào mỗi ô nhớ trong ngăn xếp, ví dụ ghi ký tự `'A'` vào nó:
 
 <div align="center">
 
