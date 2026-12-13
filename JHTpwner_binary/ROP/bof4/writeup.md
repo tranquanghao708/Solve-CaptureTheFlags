@@ -1,39 +1,65 @@
-# ROPchain : Solve bài mức căn bản của anh Trí pwner
+# Report : Solve bài ROPchain mức căn bản của anh Trí pwner
 
 > Ngày bắt đầu viết : 11/12/2026 - Ngày hoàn thành :
 
 **mục lục**
 
-- [1.Tổng quan về ROPchain](#1-tổng-quan-về-ropchain)
-  - [1.1 ROPchain là gì?](#11-ropchain-là-gì)
-  - [1.2 ROPchain hoạt động ra sao?](#12-ropchain-hoạt-động-ra-sao)
-  - [1.3 Stack như thế nào khi ROP được thực thi?](#13-stack-như-thế-nào-khi-rop-được-thực-thi)
-- [2.Debug và dịch ngược binary](#2debug-và-dịch-ngược-binary)
-  - [2.1 Lỗ hổng hiện có](#21-lỗ-hổng-hiện-có)
-  - [2.2 Xác định buffer vaddr](#22-xác-định-buffer-vaddr)
-  - 2.3 Tính offset
-  - 2.4 Tìm Gadget phù hợp
-- 3.Phân tích và gia công mã khai thác
-  - 3.1 Tính và phân tích stack để soạn gadget
-  - 3.2 Gia công mã khai thác
-    - 3.2.1 Soạn biến chứa địa chỉ Gadget
-    - 3.2.2 Gửi địa chỉ qua memset và padding
-    - 3.2.3 Đa tiến trình với `fork()` và `execl()`
-    - 3.2.4 C2 điều khiển shell với 2D communicate
-- 4.Khai thác và kết quả
-  - 4.1 Chạy mã khai thai và cấu hình
-  - 4.2 Kết quả
-- 5.Tổng kết
-- 6.Tài liệu tham khảo
+- [1.Lời nói đầu](#1lời-nói-đầu)
+- [2.Tổng quan về ROPchain](#2-tổng-quan-về-ropchain)
+  - [2.1 ROPchain là gì?](#21-ropchain-là-gì)
+  - [2.2 ROPchain hoạt động ra sao?](#22-ropchain-hoạt-động-ra-sao)
+  - [2.3 Stack như thế nào khi ROP được thực thi?](#23-stack-như-thế-nào-khi-rop-được-thực-thi)
+- [3.Debug và dịch ngược binary](#3debug-và-dịch-ngược-binary)
+  - [3.1 Lỗ hổng hiện có](#31-lỗ-hổng-hiện-có)
+  - [3.2 Xác định buffer vaddr](#32-xác-định-buffer-vaddr)
+  - 3.3 Tính offset
+  - 3.4 Tìm Gadget phù hợp
+- 4.Phân tích và gia công mã khai thác
+  - 4.1 Tính và phân tích stack để soạn gadget
+  - 4.2 Gia công mã khai thác
+    - 4.2.1 Soạn biến chứa địa chỉ Gadget
+    - 4.2.2 Gửi địa chỉ qua memset và padding
+    - 4.2.3 Đa tiến trình với `fork()` và `execl()`
+    - 4.2.4 C2 điều khiển shell với 2D communicate
+- 5.Khai thác và kết quả
+  - 5.1 Chạy mã khai thai và cấu hình
+  - 5.2 Kết quả
+- 6.Tổng kết
+- 7.Tài liệu tham khảo
 
 ---
 
-## 1.Tổng quan về ROPchain
-### 1.1 ROPchain là gì?
+## 1.Lời nói đầu
+
+Bản báo cáo này ghi lại những thông tin, lời giải, cơ chế liên quan mật thiết đến bài nhị phân. Chúng tôi sẽ liệt kê, phân tích và nêu cách thức hoạt động cũng như kiến thức cần thiết cho bài này. Điều đầu tiên, chúng tôi muốn đề cập đến chính là môi trường vì mỗi bài như thế sẽ cần đến môi trường tương ứng cho mỗi kết quả, nó góp phần làm thay đổi kết quả hay cách thức kỹ thuật trung gian, chỉ cần môi trường thay đổi (vùng nhớ/đệm, bộ nhớ hay đơn giản là phiên bản) thì đủ để cho kết quả không như kỳ vọng. Bài này chúng tôi đã giải quyết nó trong môi trường :
+
+<div align="center">
+
+| Môi trường	| Thông tin và phiên bản |
+|:-|:-:|
+| Architecture |	`x86-64` |
+| Operating System | `Arch Linux` |
+| Kernel |	`Linux version 7.3.6-arch1-1 (linux@archlinux) (gcc (GCC) 16.2.1 20260810, GNU ld (GNU Binutils) 2.47) #1 SMP PREEMPT_DYNAMIC Tue, 24 Nov 2026 04:08:01 +0000` |
+| Compiler | Không xác định |
+| Binary format	| `ELF64` |
+| Debugger | `GNU gdb (GDB) 18.1` |
+| Disassembler | `Ghidra version 12.2, java version 27.0.1.1` |
+| Security analysis	| `checksec version 3.2.0 (Built on 2026-06-21T19:27:36Z from Git SHA c8afc72)` |
+| Target binary	| `bof4` |
+| sha256sum | `bebe67063dc36d995e5328b19e7122f508c4e791d40936730664260f609c2bc0` |
+
+</div>
+
+các thông tin không xác định, chúng tôi đã tải bài nhị phân trên mạng và không rõ mã nguồn và trình biên dịch tại đó như thế nào. Các thông tin đã được liệt kê chính là môi trường đã giải bài nhị phân ấy.
+
+---
+
+## 2.Tổng quan về ROPchain
+### 2.1 ROPchain là gì?
 
   Là một chuỗi dùng các hàm, thanh ghi, lệnh hợp ngữ có sẵn trong chương trình (ROP) để nối thành một luồng thực thi (chương trình nhỏ) theo ý định của attacker nếu đã chiếm được quyền điều khiển (thường thao túng RIP với BOF vulnerability)
 
-### 1.2 ROPchain hoạt động ra sao?
+### 2.2 ROPchain hoạt động ra sao?
 
   Khi chương trình hoạt động và xem như attacker đã thao túng được RIP. Hắn sẽ thực hiện viết 1 mã khai thác, nối các địa chỉ Gadget đã được tìm thấy trong `ROPgadget`. Thường cấu trúc như sau:
 
@@ -58,7 +84,7 @@ ______________________________________________________________________
 
 với giá trị `0`, trong C ta thường gán nó vào một biến và dùng `memset()` lấy địa chỉ cung cấp theo offset 8byte ở ngành kiến trúc 64bit.
 
-### 1.3 Stack như thế nào khi ROP được thực thi?
+### 2.3 Stack như thế nào khi ROP được thực thi?
 
   Stack luôn đi từ địa chỉ thấp xuống là chiều của nó. RSP luôn trỏ đến đỉnh của stack và RBP thường được lưu làm mốc của nó, cho sơ đồ :
 
@@ -150,10 +176,10 @@ ta thấy, khi cung cấp vào bộ đệm thì địa chỉ sẽ tăng dần đ
 
 ---
 
-## 2.Debug và dịch ngược binary
-### 2.1 Lỗ hổng hiện có
+## 3.Debug và dịch ngược binary
+### 3.1 Lỗ hổng hiện có
 
-Phần này chúng ta sẽ hiểu chương trình có gì và sẽ hoạt động thế nào, các cơ chế bảo mật hiện có. Đầu tiên chúng ta nói đến ghidra và soi tổng quan xem, cấu trúc lẫn các hàm bên trong đó có gì:
+Phần này chúng tôi sẽ hiểu chương trình có gì và sẽ hoạt động thế nào, các cơ chế bảo mật hiện có. Đầu tiên chúng tôi nói đến ghidra và soi tổng quan xem, cấu trúc lẫn các hàm bên trong đó có gì:
 
 <table>
 <tr>
@@ -168,13 +194,13 @@ Phần này chúng ta sẽ hiểu chương trình có gì và sẽ hoạt độn
 </td>
 <td>
 
-ở đây là chương trình chính của chúng ta, phần `init()` có trong đoạn mã khuyến nghị bỏ qua, vì phần đấy cấp phát bộ nhớ (không quá quan trọng). Cấu trúc của bài này khá đơn giản, in ra một chuỗi `Say something:` và yêu cầu nhập đầu vào cho hàm `gets()` truyền sang bộ đệm. Thoáng qua, ta đã thấy một lỗi buffer overflow do không kiểm tra trước kích thước và giới hạn của hàm `gets()`.
+ở đây là chương trình chính trong bài, phần `init()` có trong đoạn mã khuyến nghị bỏ qua, vì phần đấy cấp phát bộ nhớ (không quá quan trọng). Cấu trúc của bài này khá đơn giản, in ra một chuỗi `Say something:` và yêu cầu nhập đầu vào cho hàm `gets()` truyền sang bộ đệm. Thoáng qua, ta đã thấy một lỗi buffer overflow do không kiểm tra trước kích thước và giới hạn của hàm `gets()`.
 
 </td>
 </tr>
 </table>
 
-Kế tiếp, chúng ta tiến hành kiểm tra các cơ chế bảo vệ với `checksec`. 
+Kế tiếp, chúng tôi tiến hành kiểm tra các cơ chế bảo vệ với `checksec`. 
 
 <p align="center">
 	<kbd>
@@ -184,8 +210,8 @@ Kế tiếp, chúng ta tiến hành kiểm tra các cơ chế bảo vệ với `
 
 như thế, kết quả cho thấy chương trình không pie, điều này khiến nhị phân và cấu trúc vốn có từ khi biên dịch của nó không thể bị can thiệp bởi cơ chế như ASLR, các địa chỉ của nó luôn cố định cho mỗi lần chạy. Tiếp theo, là cờ NX (không cho thực thi trên ngăn xếp) và cuối cùng đáng để ý nhất đó là canary, nhìn vào cứ ngỡ là không thi hành khai thác được lỗi tràn bộ đệm, nhưng hãy nhìn lại hình ảnh debug của ghidra ta thấy hoàn toàn không có câu điều kiện nào liên quan tới cơ chế này, nên nó không hoạt động.
 
-### 2.2 Xác định buffer vaddr
+### 3.2 Xác định buffer vaddr
 
-Chúng ta cần địa chỉ của bộ đệm để tính offset cho padding, có thể dùng công cụ như `pwn cyclic -l` để xác định. Tuy nhiên, do nó có thể giải thích vì sao `pwn cyclic` lại xác định được khoảng cách ấy, nên địa chỉ này và cũng làm bằng chứng khá tốt để khẳng định đó là offset cần để padding đến return vaddr.
+Chúng tôi cần địa chỉ của bộ đệm để tính offset cho padding, có thể dùng công cụ như `pwn cyclic -l` để xác định. Tuy nhiên, do nó có thể giải thích vì sao `pwn cyclic` lại xác định được khoảng cách ấy, nên địa chỉ này và cũng làm bằng chứng khá tốt để khẳng định đó là offset cần để padding đến return vaddr.
 
 Theo lý thuyết kỹ thuật, để xác định đựa địa chỉ của bộ đệm (chúng thường ở trên ngăn xếp) ta cần tìm lệnh `sub rsp, 0x..` nghĩa là nó trừ đi để cấp phát một vùng nhớ trên stack theo hướng địa chỉ thấp dần xuống, chạy qua địa chỉ đó và trích xuất giá trị rsp, kết quả của nó chính là địa chỉ vùng đệm mà ta cần tìm. Muốn tìm vùng đệm ở hàm nào thì vào chính nó để làm việc, ta không thể tìm một lệnh cấp phát và xem nó như thể dành cho cả chương trình
