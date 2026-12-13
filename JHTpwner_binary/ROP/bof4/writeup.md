@@ -12,7 +12,7 @@
 - [3.Debug và dịch ngược binary](#3debug-và-dịch-ngược-binary)
   - [3.1 Lỗ hổng hiện có](#31-lỗ-hổng-hiện-có)
   - [3.2 Tìm Gadget phù hợp](#32-tìm-gadget-phù-hợp)
-  - [3.3 Tìm địa chỉ `fgets()` symbol](#33-tìm-địa-chỉ-fgets-symbol)
+  - [3.3 Tìm địa chỉ `gets()` symbol](#33-tìm-địa-chỉ-gets-symbol)
   - [3.4 Tìm địa chỉ của read-write section](#34-tìm-địa-chỉ-của-readwrite-section)
 - 4.Phân tích và gia công mã khai thác
   - 4.1 Tính và phân tích stack để soạn Gadget
@@ -254,13 +254,26 @@ Trong công đoạn chế tạo một ROPchain hoàn chỉnh, ta cần những G
 	</kbd>
 </p>
 
-kết quả, có 4 Gadget chúng tôi xem là phù hợp để góp phần thực hiện cuộc khai thác. Ý tưởng khá đơn giản, chỉ cần thiết lập 3 thanh ghi, syscall number và gọi shell `"/bin/sh"` là hoàn thành. Hãy lưu ý, các đoạn sau những chuỗi lệnh kết quả, ta không chỉ chú tâm đến những đoạn mã hợp ngữ nổi bật theo ý muốn của mình mà đánh quên các mã sau nó, cho ví dụ một Gadget vừa tìm được :
+kết quả, có 4 Gadget chúng tôi xem là phù hợp để góp phần thực hiện cuộc khai thác. Ý tưởng khá đơn giản, chỉ cần thiết lập 3 thanh ghi, syscall number và gọi shell `"/bin/sh"` là hoàn thành. Hãy lưu ý các đoạn sau những chuỗi lệnh kết quả, ta không chỉ chú tâm đến những đoạn mã hợp ngữ nổi bật theo ý muốn của mình mà đánh quên các mã sau nó, cho ví dụ một Gadget vừa tìm được :
 
 ```
 0x00000000004043e4 : pop rdx ; add rsp, 0x28 ; ret
 ```
 
-chuỗi này khá độc, hãy để ý kỹ `add rsp, 0x28`, nghĩa là nó sẽ thực hiện lệnh `pop rdx` nhưng cũng sẽ chạy thêm mã `add rsp, 0x28` kế tiếp. Nếu ta không tinh ý kỹ, thì sẽ dính bẫy ra các lỗi khó lường được (thường sẽ truy cập sâu vào các biến môi trường trên ngăn xếp và gây `SIGSEGV` mà không rõ lý do)
+chuỗi này khá độc, hãy để ý kỹ `add rsp, 0x28`, nghĩa là nó sẽ thực hiện lệnh `pop rdx` nhưng cũng sẽ chạy thêm mã `add rsp, 0x28` kế tiếp. Nếu ta không tinh ý kỹ, thì sẽ dính bẫy ra các lỗi khó lường trước được (thường sẽ truy cập sâu vào các biến môi trường trên ngăn xếp và gây `SIGSEGV` mà không rõ lý do)
 
-### 3.3 Tìm địa chỉ `fgets()` symbol
+### 3.3 Tìm địa chỉ `gets()` symbol
 
+Việc này cần thiết vì nếu đã ghi đè `ret` thông qua buffer overflow hoàn tất, ta cần khởi chạy `gets()` để tiến hành nhập vào chuỗi `/bin/sh`, nguyên nhân là nó không tồn tại trong bài nhị phân hiện tại. Để làm được việc này, chúng tôi dùng `objdump` để trích xuất bảng symbol hiện có trong chương trình, do bài này chưa thông qua cơ chế xóa các tên hàm trong đó:
+
+> objdump -t bof4
+
+<p align="center">
+	<kbd>
+	<img src="image/image4.png" alt="Symbol gets()"/>
+	</kbd>
+</p>
+
+kết quả cho thấy, nó nằm ở địa chỉ `0x0000000000401510`.
+
+### 3.4 Tìm địa chỉ của read-write section
