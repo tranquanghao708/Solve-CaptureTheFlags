@@ -11,9 +11,9 @@
   - [2.3 Stack như thế nào khi ROP được thực thi?](#23-stack-như-thế-nào-khi-rop-được-thực-thi)
 - [3.Debug và dịch ngược binary](#3debug-và-dịch-ngược-binary)
   - [3.1 Lỗ hổng hiện có](#31-lỗ-hổng-hiện-có)
-  - [3.2 Xác định buffer address](#32-xác-định-buffer-address)
-  - 3.3 Tính offset
-  - 3.4 Tìm Gadget phù hợp
+  - [3.2 Tìm Gadget phù hợp](#32-tìm-gadget-phù-hợp)
+  - [3.3 Tìm địa chỉ fgets() symbol](#33-tìm-địa-chỉ-fgets-symbol)
+  - [3.4 Tìm địa chỉ của read-write section](#34-tìm-địa-chỉ-của-readwrite-section)
 - 4.Phân tích và gia công mã khai thác
   - 4.1 Tính và phân tích stack để soạn Gadget
   - 4.2 Gia công mã khai thác
@@ -242,16 +242,16 @@ như thế, kết quả cho thấy chương trình :
 
 đó cũng là lý do `checksec` đưa ra kết quả chương trình có sử dụng canary.
 
-### 3.2 Xác định buffer address
+### 3.2 Tìm Gadget phù hợp
 
-Chúng tôi cần địa chỉ của bộ đệm để tính offset cho padding, có thể dùng công cụ như `pwn cyclic -l` để xác định. Tuy nhiên, do nó có thể giải thích vì sao `pwn cyclic` lại xác định được khoảng cách ấy, nên địa chỉ này và cũng làm bằng chứng khá tốt để khẳng định đó là offset cần để padding đến return address.
+Trong công đoạn chế tạo một ROPchain hoàn chỉnh, ta cần những Gadget phù hợp và phục vụ cho mục đích. Chúng tôi dùng công cụ `ROPgadget` để thực thi công việc này và lọc ra những chuỗi lệnh cần thiết:
 
-Theo lý thuyết kỹ thuật, để xác định địa chỉ của bộ đệm (chúng thường ở trên ngăn xếp) ta cần tìm lệnh `sub rsp, <value>` nghĩa là nó trừ đi để cấp phát một vùng nhớ trên stack theo hướng địa chỉ thấp dần xuống, chạy qua địa chỉ đó và trích xuất giá trị RSP, kết quả của nó chính là địa chỉ vùng đệm cần tìm. Muốn tìm địa chỉ của vùng ấy ở hàm nào thì vào chính nơi đó để làm việc, ta không thể tìm một lệnh cấp phát và xem nó như thể dành cho cả chương trình
+> ROPgadget --binary bof4 | grep -iE 'pop rax || pop rdi || pop rsi || pop rdx || syscall'
 
 <p align="center">
 	<kbd>
-	<img src="image/image2.png" alt="buffer address"/>
+	<img src="image/image2.png" alt="ROPgadget"/>
 	</kbd>
 </p>
 
-như thế, sau khi chuỗi `sub rsp,0x50` được thực thi, chúng tôi đã xác định địa chỉ của bộ đệm là `0x7fffffffe510`. Hơn nữa, sức chứa của nó là `0x50` tương đương `80` byte, có thể suy ra `buf[80]` cho dễ hiểu.
+kết quả, có 3 gadget chúng tôi xem là phù hợp để góp phần thực hiện cuộc khai thác. Ý tưởng khá đơn giản, chỉ cần thiết lập 3 thanh ghi, syscall number và gọi shell `"/bin/sh"` là hoàn thành.
