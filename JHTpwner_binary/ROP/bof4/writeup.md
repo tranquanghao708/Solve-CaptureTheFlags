@@ -277,3 +277,25 @@ Việc này cần thiết vì nếu đã ghi đè `ret` thông qua buffer overfl
 kết quả cho thấy, nó nằm ở địa chỉ `0x0000000000401510`.
 
 ### 3.4 Tìm địa chỉ của read-write section
+
+Khi truy cập địa chỉ trỏ đến symbol `gets()` và nhập vào một dữ liệu, ta cần phải có một bộ lưu trữ/vùng nhớ đệm tạm thời để chứa chuỗi đó, chính là mục đích của phần này. Để tìm được một vùng địa chỉ như thế, chúng tôi cần debug chương trình và rà soát các địa chỉ tĩnh trong đó sao cho phát hiện các vùng nhớ chưa được sử dụng (thường sẽ là vùng null-byte). Trước hết, chúng tôi cần phải xác định xem, vùng địa chỉ tĩnh của chương trình đang ở phạm vi bắt đầu - kết thúc nào bằng lệnh `vmmap` trong GDB/pwndbg :
+
+<p align="center">
+	<kbd>
+	<img src="image/image5.png" alt="read-write section"/>
+	</kbd>
+</p>
+
+kết quả cho thấy, các địa chỉ bắt đầu từ `0x7ffff7` là thuộc vùng chịu ảnh hưởng của cơ chế bảo mật ASLR, còn nếu xuất phát từ `0x7ffffff` là của stack, cả hai kết quả đấy không thể dùng được vì nó bị xáo trộn cho mỗi lần chạy và không có đủ hai quyền đọc-ghi để lưu trữ giá trị được nhập vào từ `gets()`. Tuy nhiên, riêng phạm vi `0x406000 - 0x408000` rất lý tưởng vì nó không bị ngẫu nhiên hóa và có thể đọc-ghi được, nên chúng tôi sẽ lựa chọn vùng này.
+
+Tiếp theo, cần phải biết trong phạm vi đó, cụ thể những địa chỉ gì mà chương trình chưa sử dụng, còn trống để thích hợp bộ nhớ tạm cho chuỗi đầu vào. Như thế, chúng tôi sẽ bắt đầu tìm kiếm nó bằng lệnh `x/50gx 0x406000` để trích xuất các giá trị thập lục phân trong từng địa chỉ:
+
+<p align="center">
+	<kbd>
+	<img src="image/image6.png" alt="address null byte"/>
+	</kbd>
+</p>
+
+> Do tính năng của pwndbg, `x/50gx` sẽ luôn trích xuất tiếp khi ấn enter liên tục. Nên mới có hiện tượng ô nhập lệnh trống mà vẫn hiện kết quả
+
+kết quả, chúng tôi đã cố tình chừa đi (không tô mờ) những mẫu địa chỉ đã và chưa được sử dụng cho mục đích dễ dàng nhận diện sự khác biệt hơn. Ở đây, với những dãy rối loạn chẳng hạn như `0x00000008070c7606	0x0000000000000000`, nghĩa là chúng đã được sử dụng và không còn nguyên vẹn vùng nhớ nữa, nếu dùng nó làm bộ đệm cho chuỗi đầu vào thì sẽ gây lỗi trong việc khai thác với xác suất rất cao. Còn những dãy hoàn hảo giống như `0x0000000000000000	0x0000000000000000` trong địa chỉ `0x406c80`, là vùng lý tưởng để làm bộ nhớ đệm cho dữ liệu, nên chúng tôi sẽ lựa chọn địa chỉ này.
