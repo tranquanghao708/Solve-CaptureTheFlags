@@ -228,11 +228,11 @@ Kế tiếp, chúng tôi tiến hành kiểm tra các cơ chế bảo vệ với
 </p>
 
 như thế, kết quả cho thấy chương trình :
-- `NO-PIE`: điều này khiến nhị phân và cấu trúc vốn có từ khi biên dịch của nó không thể bị can thiệp bởi cơ chế như ASLR, các địa chỉ của nó luôn cố định cho mỗi lần chạy.
+- `NO-PIE`: điều này khiến cấu trúc nhị phân vốn có từ khi biên dịch của nó không thể bị can thiệp bởi cơ chế như ASLR, các địa chỉ của nó luôn cố định cho mỗi lần chạy. Tuy nhiên, điều đó không vô hiệu hóa ASLR trên toàn bộ tiến trình, các vùng như shared libraries, stack Heap, memory mapping. Vẫn có thể được ASLR ngẫu nhiên hóa.
 - `NX enabled`: không cho thực thi trên ngăn xếp.
 - `Canary found`: đây là điều đáng để ý nhất, nhìn vào cứ ngỡ là không thi hành khai thác được lỗi tràn bộ đệm, nhưng hãy nhìn lại hình ảnh debug của ghidra ta thấy hoàn toàn không có câu điều kiện nào liên quan tới cơ chế này.
 
-**Từ kết luận trên chúng tôi rút ra một lưu ý:** `checksec` báo "Canary Found" không có nghĩa là tất cả các hàm trong binary đều được bảo vệ bằng stack canary, nó cho biết binary có dấu hiệu sử dụng cơ chế stack protector. Nhưng riêng thông tin đó chưa đủ kết luận là cái ta nhắm tới được bảo vệ, vậy nên `main()` không có cơ chế này, tuy nhiên `printf()` lại tồn tại nó:
+**Từ kết luận trên, chúng tôi rút ra một lưu ý:** `checksec` báo "Canary Found" không có nghĩa là tất cả các hàm trong binary đều được bảo vệ bằng stack canary, nó cho biết binary có dấu hiệu sử dụng cơ chế stack protector. Nhưng riêng thông tin đó chưa đủ kết luận là cái ta nhắm tới được bảo vệ, vậy nên `main()` không có cơ chế này, tuy nhiên `printf()` lại tồn tại nó:
 
 <p align="center">
 	<kbd>
