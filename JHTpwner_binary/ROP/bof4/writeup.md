@@ -61,7 +61,7 @@ các thông tin không xác định, chúng tôi đã tải bài nhị phân tr�
 
 Nếu có một địa chỉ, trỏ đến dãy lệnh assembly và kết thúc với các mã chuyển điều khiển nêu trên, thì đó được gọi là Gadget. Ví dụ:
 
-```asm
+```
 0x00000000004044cc : xor r10d, r10d ; xor esi, esi ; mov rax, rbx ; syscall
 0x0000000000403f7d : xor r8d, r8d ; mov ebp, 0x800000 ; jmp 0x403fa5
 0x0000000000403c10 : xor esi, esi ; mov rdi, rbp ; call qword ptr [rbp + 0x48]
@@ -226,10 +226,18 @@ Kế tiếp, chúng tôi tiến hành kiểm tra các cơ chế bảo vệ với
 	</kbd>
 </p>
 
-như thế, kết quả cho thấy chương trình không pie, điều này khiến nhị phân và cấu trúc vốn có từ khi biên dịch của nó không thể bị can thiệp bởi cơ chế như ASLR, các địa chỉ của nó luôn cố định cho mỗi lần chạy. Tiếp theo, là cờ NX (không cho thực thi trên ngăn xếp) và cuối cùng đáng để ý nhất đó là canary, nhìn vào cứ ngỡ là không thi hành khai thác được lỗi tràn bộ đệm, nhưng hãy nhìn lại hình ảnh debug của ghidra ta thấy hoàn toàn không có câu điều kiện nào liên quan tới cơ chế này, nên nó không hoạt động.
+như thế, kết quả cho thấy chương trình `NO-PIE`, điều này khiến nhị phân và cấu trúc vốn có từ khi biên dịch của nó không thể bị can thiệp bởi cơ chế như ASLR, các địa chỉ của nó luôn cố định cho mỗi lần chạy. Tiếp theo, là cờ `NX` (không cho thực thi trên ngăn xếp) và cuối cùng đáng để ý nhất đó là canary, nhìn vào cứ ngỡ là không thi hành khai thác được lỗi tràn bộ đệm, nhưng hãy nhìn lại hình ảnh debug của ghidra ta thấy hoàn toàn không có câu điều kiện nào liên quan tới cơ chế này, nên nó không hoạt động.
 
 ### 3.2 Xác định buffer address
 
 Chúng tôi cần địa chỉ của bộ đệm để tính offset cho padding, có thể dùng công cụ như `pwn cyclic -l` để xác định. Tuy nhiên, do nó có thể giải thích vì sao `pwn cyclic` lại xác định được khoảng cách ấy, nên địa chỉ này và cũng làm bằng chứng khá tốt để khẳng định đó là offset cần để padding đến return address.
 
-Theo lý thuyết kỹ thuật, để xác định địa chỉ của bộ đệm (chúng thường ở trên ngăn xếp) ta cần tìm lệnh `sub rsp, <value>` nghĩa là nó trừ đi để cấp phát một vùng nhớ trên stack theo hướng địa chỉ thấp dần xuống, chạy qua địa chỉ đó và trích xuất giá trị rsp, kết quả của nó chính là địa chỉ vùng đệm mà ta cần tìm. Muốn tìm vùng đệm ở hàm nào thì vào chính nó để làm việc, ta không thể tìm một lệnh cấp phát và xem nó như thể dành cho cả chương trình
+Theo lý thuyết kỹ thuật, để xác định địa chỉ của bộ đệm (chúng thường ở trên ngăn xếp) ta cần tìm lệnh `sub rsp, <value>` nghĩa là nó trừ đi để cấp phát một vùng nhớ trên stack theo hướng địa chỉ thấp dần xuống, chạy qua địa chỉ đó và trích xuất giá trị RSP, kết quả của nó chính là địa chỉ vùng đệm cần tìm. Muốn tìm địa chỉ của vùng ấy ở hàm nào thì vào chính nơi đó để làm việc, ta không thể tìm một lệnh cấp phát và xem nó như thể dành cho cả chương trình
+
+<p align="center">
+	<kbd>
+	<img src="image/image2.png" alt="buffer address"/>
+	</kbd>
+</p>
+
+như thế, sau khi chuỗi `sub rsp,0x50` được thực thi, chúng tôi đã xác định địa chỉ của bộ đệm là `0x7fffffffe510`. Hơn nữa, sức chứa của nó là `0x50` tương đương `80` byte, có thể suy ra `buf[80]` cho dễ hiểu.
