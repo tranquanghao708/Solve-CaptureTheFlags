@@ -10,18 +10,16 @@
   - [1.3 Stack như thế nào khi ROP được thực thi?](#13-stack-như-thế-nào-khi-rop-được-thực-thi)
 - [2.Debug và dịch ngược binary](#2debug-và-dịch-ngược-binary)
   - [2.1 Lỗ hổng hiện có](#21-lỗ-hổng-hiện-có)
-  - 2.2 Xác định buffer vaddr
+  - [2.2 Xác định buffer vaddr](#22-xác-định-buffer-vaddr)
   - 2.3 Tính offset
   - 2.4 Tìm Gadget phù hợp
 - 3.Phân tích và gia công mã khai thác
-  - 3.1 Phân tích các cơ chế bảo mật có trong mục tiêu
-    - 3.1.1 Các đặc điểm, vai trò và lách các cơ chế này
-  - 3.2 Tính và phân tích stack để soạn gadget
-  - 3.3 Gia công mã khai thác
-    - 3.3.1 Soạn biến chứa địa chỉ Gadget
-    - 3.3.2 Gửi địa chỉ qua memset và padding
-    - 3.3.3 Đa tiến trình với `fork()` và `execl()`
-    - 3.3.4 C2 điều khiển shell với 2D communicate
+  - 3.1 Tính và phân tích stack để soạn gadget
+  - 3.2 Gia công mã khai thác
+    - 3.2.1 Soạn biến chứa địa chỉ Gadget
+    - 3.2.2 Gửi địa chỉ qua memset và padding
+    - 3.2.3 Đa tiến trình với `fork()` và `execl()`
+    - 3.2.4 C2 điều khiển shell với 2D communicate
 - 4.Khai thác và kết quả
   - 4.1 Chạy mã khai thai và cấu hình
   - 4.2 Kết quả
@@ -185,3 +183,9 @@ Kế tiếp, chúng ta tiến hành kiểm tra các cơ chế bảo vệ với `
 </p>
 
 như thế, kết quả cho thấy chương trình không pie, điều này khiến nhị phân và cấu trúc vốn có từ khi biên dịch của nó không thể bị can thiệp bởi cơ chế như ASLR, các địa chỉ của nó luôn cố định cho mỗi lần chạy. Kế tiếp, là cờ NX (không cho thực thi trên ngăn xếp) và cuối cùng đáng thấy và để ý nhất đó là canary, nhìn vào cứ ngỡ là không thi hành khai thác được lỗi tràn bộ đệm, nhưng hãy nhìn lại hình ảnh debug của ghidra ta thấy hoàn toàn không có câu điều kiện nào liên quan tới cơ chế này, nên nó không hoạt động.
+
+### 2.2 Xác định buffer vaddr
+
+Chúng ta cần địa chỉ của bộ đệm để tính offset cho padding, có thể dùng công cụ như `pwn cyclic -l` để xác định. Tuy nhiên, do nó có thể giải thích vì sao `pwn cyclic` lại xác định được khoảng cách ấy, nên địa chỉ này và cũng làm bằng chứng khá tốt để khẳng định đó là offset cần để padding đến return vaddr.
+
+Theo lý thuyết kỹ thuật, để xác định đựa địa chỉ của bộ đệm (chúng thường ở trên ngăn xếp) ta cần tìm lệnh `sub rsp, 0x..` nghĩa là nó trừ đi để cấp phát một vùng nhớ trên stack theo hướng địa chỉ thấp dần xuống, chạy qua địa chỉ đó và trích xuất giá trị rsp, kết quả của nó chính là địa chỉ vùng đệm mà ta cần tìm. Muốn tìm vùng đệm ở hàm nào thì vào chính nó để làm việc, ta không thể tìm một lệnh cấp phát và xem nó như thể dành cho cả chương trình
