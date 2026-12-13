@@ -14,8 +14,8 @@
   - [3.2 Tìm Gadget phù hợp](#32-tìm-gadget-phù-hợp)
   - [3.3 Tìm địa chỉ `gets()` symbol](#33-tìm-địa-chỉ-gets-symbol)
   - [3.4 Tìm địa chỉ của read-write section](#34-tìm-địa-chỉ-của-readwrite-section)
-- 4.Phân tích và gia công mã khai thác
-  - 4.1 Tính và phân tích stack để soạn Gadget
+- [4.Phân tích và gia công mã khai thác](#4phân-tích-và-gia-công-mã-khai-thác)
+  - [4.1 Tính và phân tích stack để soạn Gadget](#41-tính-và-phân-tích-stack-để-soạn-gadget)
   - 4.2 Gia công mã khai thác
     - 4.2.1 Soạn biến chứa địa chỉ Gadget
     - 4.2.2 Gửi địa chỉ qua memset và padding
@@ -299,3 +299,32 @@ Tiếp theo, cần phải biết trong phạm vi đó, cụ thể những địa
 > Do tính năng của pwndbg, `x/50gx` sẽ luôn trích xuất tiếp khi ấn enter liên tục. Nên mới có hiện tượng ô nhập lệnh trống mà vẫn hiện kết quả
 
 kết quả, chúng tôi đã cố tình chừa đi (không tô mờ) những mẫu địa chỉ đã và chưa được sử dụng cho mục đích dễ dàng nhận diện sự khác biệt hơn. Ở đây, với những dãy rối loạn chẳng hạn như `0x00000008070c7606	0x0000000000000000`, nghĩa là chúng đã được sử dụng và không còn nguyên vẹn vùng nhớ nữa, nếu dùng nó làm bộ đệm cho chuỗi đầu vào thì sẽ gây lỗi trong việc khai thác với xác suất rất cao. Còn những dãy hoàn hảo giống như `0x0000000000000000	0x0000000000000000` trong địa chỉ `0x406c80`, là vùng lý tưởng để làm bộ nhớ đệm cho dữ liệu, nên chúng tôi sẽ lựa chọn địa chỉ này.
+
+---
+
+## 4.Phân tích và gia công mã khai thác
+### 4.1 Tính và phân tích stack để soạn Gadget
+
+Khi đã tìm xong các địa chỉ/Gadget cần thiết, điều quan trọng là chúng tôi phải hiểu nó hoạt động và cấu trúc sẽ được thành lập như thế nào trên ngăn xếp trước khi thực hiện gia công tải trọng hay kịch bản để khai thác lỗ hổng trong chương trình. Như thế, việc phân tích stack là điều quan trọng và cần thiết, góp vai trò xác định hướng đi và thiết lập vị trí của địa chỉ/Gadget rời rạc thành một payload có tổ chức và rõ ràng. Căn cứ vào các địa chỉ, nguyên liệu đã tìm được, chúng tôi khai triển sơ đồ sau:
+
+```
+          Địa chỉ cao
+          (0xFFFFFFFF)
+
+
+|    Gadget 1     | ---> | 
+|-----------------|      |----------|
+| return address  | ---> | 0x401510 | <- gets() symbol
+|                 |      |          |
+|-----------------|      |----------|  __
+|   saved RBP     | ---> | AAAAAAAA |    \
+|-----------------|      |----------|     \ padding
+| local variables | ---> | AAAAAAAA |     /
+|     buffer      |      | AAAAAAAA |  __/
+|-----------------|      |----------|
+|      RSP        |      |   RSP    |
+
+
+          Địa chỉ thấp
+          (0x00000000)
+```
