@@ -36,7 +36,7 @@ Bản báo cáo này ghi lại những thông tin, lời giải, cơ chế liên
 <div align="center">
 
 | Môi trường	| Thông tin và phiên bản |
-|:-|:-:|
+|:-|:-|
 | Architecture |	`x86-64` |
 | Operating System | `Arch Linux` |
 | Kernel |	`Linux version 7.3.6-arch1-1 (linux@archlinux) (gcc (GCC) 16.2.1 20260810, GNU ld (GNU Binutils) 2.47) #1 SMP PREEMPT_DYNAMIC Tue, 24 Nov 2026 04:08:01 +0000` |
