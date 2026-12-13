@@ -1,8 +1,6 @@
----
-title: "Written Report: solve the basic challenge ROPchain of JHTpwner"
-date: 
-tags: [pwnable, basics]
----
+# ROPchain : Solve bài mức căn bản của anh Trí pwner
+
+> Ngày bắt đầu viết : 11/12/2026 - Ngày hoàn thành :
 
 **mục lục**
 
