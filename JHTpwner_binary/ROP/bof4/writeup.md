@@ -1,4 +1,4 @@
-# Report : Solve bài ROPchain
+# Report : nghiên cứu bài ROPchain
 
 > Ngày bắt đầu viết : 11/12/2026 - Ngày hoàn thành :
 
@@ -303,7 +303,7 @@ kết quả, chúng tôi đã cố tình chừa đi (không tô mờ) những m�
 
 ### 3.5 Tìm địa chỉ `ret` cho stack alignment
 
-Khi thực hiện khai thác, cần phải đảm bảo độ chính xác của stack alignment cho ngăn xếp. Stack alignment hay còn được gọi là căn chỉnh ngăn xếp, chúng được hiểu rằng khi thực hiện một lời gọi hàm thông thường bằng `call`, địa chỉ RSP ngay trước lệnh `call` phải chia hết cho 16. Vì call đẩy địa chỉ trả về (8 byte) lên stack, tại điểm bắt đầu thực thi hàm được gọi, thông thường `RSP mod 16 = 8`.
+Khi thực hiện khai thác, cần phải đảm bảo độ chính xác của stack alignment cho ngăn xếp. Stack alignment hay còn được gọi là căn chỉnh ngăn xếp, chúng được hiểu rằng khi thực hiện một lời gọi hàm thông thường bằng `call`, địa chỉ RSP ngay trước lệnh `call` phải chia hết cho 16. Vì `call` đẩy địa chỉ trả về (8 byte) lên stack, tại điểm bắt đầu thực thi hàm được gọi, thông thường `RSP mod 16 = 8`.
 - **Ví dụ minh họa:** trạng thái trước `call` có địa chỉ `0x1000` và nó chia hết cho 16, nhưng sau khi `call` đẩy return address thì lại giảm xuống còn `0x0ff8` lúc này `RSP mod 16 = 8`.
 
 Lý do khiến địa chỉ giảm xuống trong phần minh họa, khá đơn giản vì thanh ghi RSP luôn trỏ đến đỉnh của ngăn xếp, nó luôn đi theo hướng (cao -> thấp) nên việc gọi `call` tương ứng `0x1000 - 8 = 0x0ff8` là điều rất dễ hiểu. Còn biểu thức `RSP mod 16 = 8`, biểu thị trạng thái căn chỉnh stack tại một thời điểm nhất định trong quy ước gọi hàm System V AMD64 ABI. Chúng tôi sẽ giải thích biểu thức này thật kỹ, vì nó liên quan mật thiết đến câu trả lời "vì sao lại căn chỉnh ngăn xếp khi khai thác bài nhị phân này?". Đầu tiên, nó không chỉ là phép chia lấy dư, mà còn có hai trạng thái rất quan trọng, trong đó:
