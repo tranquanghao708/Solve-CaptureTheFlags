@@ -351,7 +351,7 @@ Tiếp theo, cần phải biết trong phạm vi đó, cụ thể những địa
 	<img src="image/image6.png"/>
 	</kbd>
 </p>
-<figcaption align="center">
+<figcaption>
 	Hình 4.4: kết quả trích xuất địa chỉ null-byte dùng làm vùng nhớ tạm.
 </figcaption>
 </figure>
