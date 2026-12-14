@@ -245,6 +245,8 @@ Kế tiếp, chúng tôi tiến hành kiểm tra các cơ chế bảo vệ với
 
 <a id="hinh-4-1-phan-tich-cac-co-che-bao-mat-voi-cong-cu-checksec"></a>
 
+<figure style="text-align: center;">
+
 <p align="center">
 	<kbd>
 	<img src="image/image1.png"/>
@@ -253,6 +255,7 @@ Kế tiếp, chúng tôi tiến hành kiểm tra các cơ chế bảo vệ với
 <figcaption align="center">
 	Hình 4.1: phân tích các cơ chế bảo mật với công cụ checksec.
 </figcaption>
+</figure>
 
 như thế, kết quả cho thấy chương trình :
 - `NO-PIE`: điều này khiến cấu trúc nhị phân vốn có từ khi biên dịch của nó không thể bị can thiệp bởi cơ chế như ASLR, các địa chỉ của nó luôn cố định cho mỗi lần chạy. Tuy nhiên, điều đó không vô hiệu hóa ASLR trên toàn bộ tiến trình, các vùng như shared libraries, stack Heap, memory mapping. Vẫn có thể được ASLR ngẫu nhiên hóa.
@@ -262,6 +265,7 @@ như thế, kết quả cho thấy chương trình :
 **Từ kết luận trên, chúng tôi rút ra một lưu ý:** `checksec` báo "Canary Found" không có nghĩa là tất cả các hàm trong binary đều được bảo vệ bằng stack canary, nó cho biết binary có dấu hiệu sử dụng cơ chế stack protector. Nhưng riêng thông tin đó chưa đủ kết luận là cái ta nhắm tới được bảo vệ, vậy nên `main()` không có cơ chế này, tuy nhiên `printf()` lại tồn tại nó:
 
 <a id="hinh-4-1-dich-nguoc-hop-ngu-de-chung-minh-chuong-trinh-co-canary"></a>
+<figure style="text-align: center;">
 <p align="center">
 	<kbd>
 	<img src="image/image3.png"/>
@@ -270,6 +274,7 @@ như thế, kết quả cho thấy chương trình :
 <figcaption align="center">
 	Hình 4.1: dịch ngược hợp ngữ để chứng minh chương trình có canary.
 </figcaption>
+</figure>
 
 đó cũng là lý do `checksec` đưa ra kết quả chương trình có sử dụng canary.
 
@@ -280,6 +285,7 @@ Trong công đoạn chế tạo một ROPchain hoàn chỉnh, ta cần những G
 > ROPgadget --binary bof4 | grep -iE 'pop rax || pop rdi || pop rsi || pop rdx || syscall'
 
 <a id="hinh-4-2-su-dung-cong-cu-ropgadget-de-tim-cac-gadget-phu-hop"></a>
+<figure style="text-align: center;">
 <p align="center">
 	<kbd>
 	<img src="image/image2.png" alt="ROPgadget"/>
@@ -288,6 +294,7 @@ Trong công đoạn chế tạo một ROPchain hoàn chỉnh, ta cần những G
 <figcaption align="center">
 	Hình 4.2: sử dụng công cụ ROPgadget để tìm các Gadget phù hợp.
 </figcaption>
+</figure>
 
 kết quả, có 4 Gadget chúng tôi xem là phù hợp để góp phần thực hiện cuộc khai thác. Ý tưởng khá đơn giản, chỉ cần thiết lập 3 thanh ghi, syscall number và gọi shell `"/bin/sh"` là hoàn thành. Hãy lưu ý các đoạn sau những chuỗi lệnh kết quả, ta không chỉ chú tâm đến những đoạn mã hợp ngữ nổi bật theo ý muốn của mình mà đánh quên các mã sau nó, cho ví dụ một Gadget vừa tìm được :
 
@@ -304,7 +311,7 @@ Việc này cần thiết vì nếu đã ghi đè `ret` thông qua buffer overfl
 > objdump -t bof4
 
 <a id="hinh-4-3-su-dung-cong-cu-objdump-de-tim-dia-chi-cua-gets-symbol"></a>
-
+<figure style="text-align: center;">
 <p align="center">
 	<kbd>
 	<img src="image/image4.png" alt="Symbol gets()"/>
@@ -313,6 +320,7 @@ Việc này cần thiết vì nếu đã ghi đè `ret` thông qua buffer overfl
 <figcaption align="center">
 	Hình 4.3: sử dụng công cụ objdump để tìm địa chỉ của gets() symbol.
 </figcaption>
+</figure>
 
 kết quả cho thấy, nó nằm ở địa chỉ `0x0000000000401510`.
 
@@ -321,7 +329,7 @@ kết quả cho thấy, nó nằm ở địa chỉ `0x0000000000401510`.
 Khi truy cập địa chỉ trỏ đến symbol `gets()` và nhập vào một dữ liệu, ta cần phải có một bộ lưu trữ/vùng nhớ đệm tạm thời để chứa chuỗi đó, chính là mục đích của phần này. Để tìm được một vùng địa chỉ như thế, chúng tôi cần debug chương trình và rà soát các địa chỉ tĩnh trong đó sao cho phát hiện các vùng nhớ chưa được sử dụng (thường sẽ là vùng null-byte). Trước hết, chúng tôi cần phải xác định xem, vùng địa chỉ tĩnh của chương trình đang ở phạm vi bắt đầu - kết thúc nào bằng lệnh `vmmap` trong GDB/pwndbg :
 
 <a id="hinh-4-4-ket-qua-trich-xuat-dia-chi-rw-section"></a>
-
+<figure style="text-align: center;">
 <p align="center">
 	<kbd>
 	<img src="image/image5.png"/>
@@ -330,13 +338,14 @@ Khi truy cập địa chỉ trỏ đến symbol `gets()` và nhập vào một d
 <figcaption align="center">
 	Hình 4.4: kết quả trích xuất vùng địa chỉ read-write section.
 </figcaption>
+</figure>
 
 kết quả cho thấy, các địa chỉ bắt đầu từ `0x7ffff7` là thuộc vùng chịu ảnh hưởng của cơ chế bảo mật ASLR, còn nếu xuất phát từ `0x7ffffff` là của stack, cả hai kết quả đấy không thể dùng được vì nó bị xáo trộn cho mỗi lần chạy và không có đủ hai quyền đọc-ghi để lưu trữ giá trị được nhập vào từ `gets()`. Tuy nhiên, riêng phạm vi `0x406000 - 0x408000` rất lý tưởng vì nó không bị ngẫu nhiên hóa và có thể đọc-ghi được, nên chúng tôi sẽ lựa chọn vùng này.
 
 Tiếp theo, cần phải biết trong phạm vi đó, cụ thể những địa chỉ gì mà chương trình chưa sử dụng, còn trống để thích hợp bộ nhớ tạm cho chuỗi đầu vào. Như thế, chúng tôi sẽ bắt đầu tìm kiếm nó bằng lệnh `x/50gx 0x406000` để trích xuất các giá trị thập lục phân trong từng địa chỉ:
 
 <a id="hinh-4-4-ket-qua-trich-xuat-dia-chi-nullbyte-dung-lam-vung-nho-tam"></a>
-
+<figure style="text-align: center;">
 <p align="center">
 	<kbd>
 	<img src="image/image6.png"/>
@@ -345,6 +354,7 @@ Tiếp theo, cần phải biết trong phạm vi đó, cụ thể những địa
 <figcaption align="center">
 	Hình 4.4: kết quả trích xuất địa chỉ null-byte dùng làm vùng nhớ tạm.
 </figcaption>
+</figure>
 
 > Do tính năng của pwndbg, `x/50gx` sẽ luôn trích xuất tiếp khi ấn enter liên tục. Nên mới có hiện tượng ô nhập lệnh trống mà vẫn hiện kết quả
 
