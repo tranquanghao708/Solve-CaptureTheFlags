@@ -220,16 +220,14 @@ Phần này chúng tôi sẽ hiểu chương trình có gì và sẽ hoạt đ�
 <tr>
 <td width="35%" length="50%">
 
-<a id="hinh-4-1-phan-tich-nguoc-voi-cong-cu-ghidra"></a>
-
 <p align="center">
     <kbd>
       <img src="image/image0.png"/>
     </kbd>
 </p>
-<figcaption align="center">
-   Hình 4.1 – Phân tích ngược với công cụ Ghidra.
-</figcaption>
+<p align="center">
+   <strong>Hình 4.1 – Phân tích ngược với công cụ Ghidra.</strong>
+</p>
 
 
 </td>
@@ -244,18 +242,14 @@ Phần này chúng tôi sẽ hiểu chương trình có gì và sẽ hoạt đ�
 Kế tiếp, chúng tôi tiến hành kiểm tra các cơ chế bảo vệ với `checksec`. 
 
 <a id="hinh-4-1-phan-tich-cac-co-che-bao-mat-voi-cong-cu-checksec"></a>
-
-<figure style="text-align: center;">
-
 <p align="center">
 	<kbd>
 	<img src="image/image1.png"/>
 	</kbd>
 </p>
-<figcaption align="center">
-	Hình 4.1: phân tích các cơ chế bảo mật với công cụ checksec.
-</figcaption>
-</figure>
+<p align="center">
+	<strong>Hình 4.1: phân tích các cơ chế bảo mật với công cụ checksec.</strong>
+</p>
 
 như thế, kết quả cho thấy chương trình :
 - `NO-PIE`: điều này khiến cấu trúc nhị phân vốn có từ khi biên dịch của nó không thể bị can thiệp bởi cơ chế như ASLR, các địa chỉ của nó luôn cố định cho mỗi lần chạy. Tuy nhiên, điều đó không vô hiệu hóa ASLR trên toàn bộ tiến trình, các vùng như shared libraries, stack Heap, memory mapping. Vẫn có thể được ASLR ngẫu nhiên hóa.
