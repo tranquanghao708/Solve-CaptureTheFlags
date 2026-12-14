@@ -373,7 +373,7 @@ Tương tự, chúng tôi vẫn sẽ sử dụng công cụ `ROPgadget` để t�
 
 <p align="center">
 	<kbd>
-	<img src="image/image6.png"/>
+	<img src="image/image7.png"/>
 	</kbd>
 </p>
 <p align="center">
