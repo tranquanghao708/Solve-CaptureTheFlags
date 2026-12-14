@@ -345,16 +345,15 @@ kết quả cho thấy, các địa chỉ bắt đầu từ `0x7ffff7` là thu�
 Tiếp theo, cần phải biết trong phạm vi đó, cụ thể những địa chỉ gì mà chương trình chưa sử dụng, còn trống để thích hợp bộ nhớ tạm cho chuỗi đầu vào. Như thế, chúng tôi sẽ bắt đầu tìm kiếm nó bằng lệnh `x/50gx 0x406000` để trích xuất các giá trị thập lục phân trong từng địa chỉ:
 
 <a id="hinh-4-4-ket-qua-trich-xuat-dia-chi-nullbyte-dung-lam-vung-nho-tam"></a>
-<figure style="text-align: center;">
+
 <p align="center">
 	<kbd>
 	<img src="image/image6.png"/>
 	</kbd>
 </p>
-<figcaption>
-	Hình 4.4: kết quả trích xuất địa chỉ null-byte dùng làm vùng nhớ tạm.
-</figcaption>
-</figure>
+<p align="center">
+    <strong>Hình 4.4: kết quả trích xuất địa chỉ null-byte dùng làm vùng nhớ tạm.</strong>
+</p>
 
 > Do tính năng của pwndbg, `x/50gx` sẽ luôn trích xuất tiếp khi ấn enter liên tục. Nên mới có hiện tượng ô nhập lệnh trống mà vẫn hiện kết quả
 
