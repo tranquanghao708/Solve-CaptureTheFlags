@@ -213,16 +213,17 @@ Phần này chúng tôi sẽ hiểu chương trình có gì và sẽ hoạt đ�
 <tr>
 <td width="35%" length="50%">
 
-<figure id="hinh-4-1-phan-tich-nguoc-voi-cong-cu-ghidra">
-    <p align="center">
-        <kbd>
-            <img src="image/image0.png" alt="Hình 4.1: Phân tích ngược với công cụ Ghidra"/>
-        </kbd>
-    </p>
-    <figcaption align="center">
-        Hình 4.1 – Phân tích ngược với công cụ Ghidra
-    </figcaption>
-</figure>
+<a id="hinh-4-1-phan-tich-nguoc-voi-cong-cu-ghidra"></a>
+
+<p align="center">
+    <kbd>
+      <img src="image/image0.png" alt="Hình 4.1: Phân tích ngược với công cụ Ghidra"/>
+    </kbd>
+</p>
+<figcaption align="center">
+   Hình 4.1 – Phân tích ngược với công cụ Ghidra
+</figcaption>
+
 
 </td>
 <td>
