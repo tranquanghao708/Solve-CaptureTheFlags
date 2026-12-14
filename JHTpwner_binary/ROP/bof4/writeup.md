@@ -42,6 +42,7 @@
 - [Hình 4.3: sử dụng công cụ `objdump` để tìm địa chỉ của `gets()` symbol](#hinh-4-3-su-dung-cong-cu-objdump-de-tim-dia-chi-cua-gets-symbol)
 - [Hình 4.4: kết quả trích xuất vùng địa chỉ read-write section](#hinh-4-4-ket-qua-trich-xuat-dia-chi-rw-section)
 - [Hình 4.4: kết quả trích xuất địa chỉ null-byte dùng làm vùng nhớ tạm](#hinh-4-4-ket-qua-trich-xuat-dia-chi-nullbyte-dung-lam-vung-nho-tam)
+- [Hình 4.5.2: kết quả trích xuất địa chỉ Gadget ret](#hinh-4-5-2-ket-qua-trich-xuat-dia-chi-gadget-ret)
 
 ---
 
@@ -365,6 +366,21 @@ Nếu như trường hợp giả định, địa chỉ căn chỉnh hoàn toàn 
 Cũng cần hiểu chính xác, lệch hai trạng thái hay vi phạm ABI không tự động gây lỗi, `RSP mod 16 = 8` cũng không đảm bảo mọi địa chỉ truy cập đều căn chỉnh. Vấn đề chỉ xuất hiện khi nhu cầu căn chỉnh của các tập lệnh đặc biệt trong mã mà bộ nhớ hay địa chỉ không đáp ứng được. Đó cũng là lý do vì sao khi khai thác ROPchain bài này, chúng tôi cần phải dùng thêm Gadget `ret` để căn chỉnh lại bộ nhớ nhưng vẫn giữ nguyên cơ chế hoạt động, chỉ đơn giản là tránh những lỗi không mong muốn và kỳ vọng công đoạn sẽ ổn định hơn trong quá trình.
 
 #### 4.5.2 Tìm Gadget `ret` cho stack alignment
+
+Tương tự, chúng tôi vẫn sẽ sử dụng công cụ `ROPgadget` để tìm nó:
+
+<a id="hinh-4-5-2-ket-qua-trich-xuat-dia-chi-gadget-ret"></a>
+
+<p align="center">
+	<kbd>
+	<img src="image/image6.png"/>
+	</kbd>
+</p>
+<p align="center">
+    <strong>Hình 4.5.2: kết quả trích xuất địa chỉ Gadget ret.</strong>
+</p>
+
+kết quả rất hoàn hảo, địa chỉ của nó là `0x0000000000401002` và chúng tôi sẽ dùng nó đóng góp cho công trình khai thác.
 
 ---
 
