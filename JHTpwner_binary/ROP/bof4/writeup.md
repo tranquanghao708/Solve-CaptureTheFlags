@@ -14,7 +14,9 @@
   - [3.2 Tìm Gadget phù hợp](#32-tìm-gadget-phù-hợp)
   - [3.3 Tìm địa chỉ `gets()` symbol](#33-tìm-địa-chỉ-gets-symbol)
   - [3.4 Tìm địa chỉ của read-write section](#34-tìm-địa-chỉ-của-readwrite-section)
-  - [3.5 Tìm địa chỉ `ret` cho stack alignment](#35-tìm-địa-chỉ-ret-cho-stack-alignment)
+  - [3.5 Tìm Gadget `ret` cho stack alignment](#35-tìm-địa-chỉ-ret-cho-stack-alignment)
+    - [3.5.1 Vì sao lại trích riêng phần này thay vì gộp chung?](#351-vì-sao-lại-trích-riêng-phần-này-thay-vì-gộp-chung)
+    - [3.5.2 Tìm Gadget `ret` cho stack alignment](#352-tìm-gadget-ret-cho-stack-alignment)
 - [4.Phân tích và gia công mã khai thác](#4phân-tích-và-gia-công-mã-khai-thác)
   - [4.1 Tính và phân tích stack để soạn Gadget](#41-tính-và-phân-tích-stack-để-soạn-gadget)
   - 4.2 Gia công mã khai thác
@@ -301,9 +303,10 @@ Tiếp theo, cần phải biết trong phạm vi đó, cụ thể những địa
 
 kết quả, chúng tôi đã cố tình chừa đi (không tô mờ) những mẫu địa chỉ đã và chưa được sử dụng cho mục đích dễ dàng nhận diện sự khác biệt hơn. Ở đây, với những dãy rối loạn chẳng hạn như `0x00000008070c7606	0x0000000000000000`, nghĩa là chúng đã được sử dụng và không còn nguyên vẹn vùng nhớ nữa, nếu dùng nó làm bộ đệm cho chuỗi đầu vào thì sẽ gây lỗi trong việc khai thác với xác suất rất cao. Còn những dãy hoàn hảo giống như `0x0000000000000000	0x0000000000000000` trong địa chỉ `0x406c80`, là vùng lý tưởng để làm bộ nhớ đệm cho dữ liệu, nên chúng tôi sẽ lựa chọn địa chỉ này.
 
-### 3.5 Tìm địa chỉ `ret` cho stack alignment
+### 3.5 Tìm Gadget `ret` cho stack alignment
+#### 3.5.1 Vì sao lại trích riêng phần này thay vì gộp chung?
 
-Khi thực hiện khai thác, cần phải đảm bảo độ chính xác của stack alignment cho ngăn xếp. Stack alignment hay còn được gọi là căn chỉnh ngăn xếp, chúng được hiểu rằng khi thực hiện một lời gọi hàm thông thường bằng `call`, địa chỉ RSP ngay trước lệnh `call` phải chia hết cho 16. Vì `call` đẩy địa chỉ trả về (8 byte) lên stack, tại điểm bắt đầu thực thi hàm được gọi, thông thường `RSP mod 16 = 8`.
+Vì phần này cần giải thích kỹ, nếu không sẽ khó hiểu tại sao lại cần Gadget này. Khi thực hiện khai thác, cần phải đảm bảo độ chính xác của stack alignment cho ngăn xếp. Stack alignment hay còn được gọi là căn chỉnh ngăn xếp, chúng được hiểu rằng khi thực hiện một lời gọi hàm thông thường bằng `call`, địa chỉ RSP ngay trước lệnh `call` phải chia hết cho 16. Vì `call` đẩy địa chỉ trả về (8 byte) lên stack, tại điểm bắt đầu thực thi hàm được gọi, thông thường `RSP mod 16 = 8`.
 - **Ví dụ minh họa:** trạng thái trước `call` có địa chỉ `0x1000` và nó chia hết cho 16, nhưng sau khi `call` đẩy return address thì lại giảm xuống còn `0x0ff8` lúc này `RSP mod 16 = 8`.
 
 Lý do khiến địa chỉ giảm xuống trong phần minh họa, khá đơn giản vì thanh ghi RSP luôn trỏ đến đỉnh của ngăn xếp, nó luôn đi theo hướng (cao -> thấp) nên việc gọi `call` tương ứng `0x1000 - 8 = 0x0ff8` là điều rất dễ hiểu. Còn biểu thức `RSP mod 16 = 8`, biểu thị trạng thái căn chỉnh stack tại một thời điểm nhất định trong quy ước gọi hàm System V AMD64 ABI. Chúng tôi sẽ giải thích biểu thức này thật kỹ, vì nó liên quan mật thiết đến câu trả lời "vì sao lại căn chỉnh ngăn xếp khi khai thác bài nhị phân này?". Đầu tiên, nó không chỉ là phép chia lấy dư, mà còn có hai trạng thái rất quan trọng, trong đó:
@@ -315,6 +318,8 @@ Tiếp theo, cần phải hiểu tại sao ABI lại cho hai trạng thái và �
 Nếu như trường hợp giả định, địa chỉ căn chỉnh hoàn toàn (chia hết 16 - không có dư) sau khi gọi `call` cũng như đại diện cho sự bắt đầu của hàm lệnh. Nó vẫn sẽ hoạt động nhưng điều này vi phạm nguyên tắc của ABI, như thế các lệnh - mã máy bên trong hệ thống hay chương trình sẽ hoạt động sai, chẳng hạn như các tập SIMD `movaps xmm0, XMMWORD PTR [rsp]`, trong đó `movaps` với toán hạng bộ nhớ yêu cầu địa chỉ phải căn chỉnh 16 byte. Nếu địa chỉ bộ nhớ không được căn chỉnh đúng, lệnh có thể gây ra `#GP` (General Protection Exception), thường dẫn tới SIGSEGV trên Linux.
 
 Cũng cần hiểu chính xác, lệch hai trạng thái hay vi phạm ABI không tự động gây lỗi, `RSP mod 16 = 8` cũng không đảm bảo mọi địa chỉ truy cập đều căn chỉnh. Vấn đề chỉ xuất hiện khi nhu cầu căn chỉnh của các tập lệnh đặc biệt trong mã mà bộ nhớ hay địa chỉ không đáp ứng được. Đó cũng là lý do vì sao khi khai thác ROPchain bài này, chúng tôi cần phải dùng thêm Gadget `ret` để căn chỉnh lại bộ nhớ nhưng vẫn giữ nguyên cơ chế hoạt động, chỉ đơn giản là tránh những lỗi không mong muốn và kỳ vọng công đoạn sẽ ổn định hơn trong quá trình.
+
+#### 3.5.2 Tìm Gadget `ret` cho stack alignment
 
 ---
 
