@@ -139,7 +139,7 @@ Stack chỉ đi từ địa chỉ thấp xuống là chiều của nó khi cấp
 
 > Sơ đồ minh họa một stack frame điển hình trên x86-64 khi compiler sử dụng frame pointer và stack protector. Vị trí thực tế của các thành phần phụ thuộc vào compiler, tùy chọn biên dịch và cấu trúc hàm.
 
-nghĩa là đỉnh của nó luôn là địa chỉ thấp nhất. Trước tiên, ta cần phải hiểu rõ dạng lỗi buffer overflow ở bài này sẽ ghi đè vào return address là `RBP + 8`, khi đó nó sẽ làm tràn và ghi đè thêm saved RBP, canary (nếu có), local variables và nhiều hơn nữa. Như thế khi một ROP như thế này :
+nghĩa là đỉnh của nó luôn là địa chỉ thấp nhất. Trước tiên, ta cần phải hiểu rõ dạng lỗi buffer overflow ở bài này sẽ ghi đè vào return address là `RBP + 8`, khi đó nó sẽ làm tràn và ghi đè thêm saved RBP, canary (nếu có), local variables và nhiều hơn nữa. Vì vậy, khi một ROP như thế này :
 
 ```
 ________________________________________________________________________________________
@@ -202,13 +202,13 @@ Các giá trị trong khung ngăn xếp return address, saved RBP, canary (nếu
 > [!NOTE]
 > Với C thông thường, kiểu dữ liệu `char` sau khi biên dịch đều chuyển thành `int`. Vì vậy, các ký tự `'A'` đều sẽ đổi thành mã ASCII tương đương
 
-ta thấy, khi cung cấp vào bộ đệm thì địa chỉ sẽ tăng dần để chứa riêng các ký tự đầu vào. Như thế, khi vượt quá sức chứa của vùng nhớ ấy thì địa chỉ vẫn lớn dần lên các tầng ngăn xếp khác ở phía dưới, từ đó có thể ghi các địa chỉ đè lên các lớp vốn có trong stack frame quan trọng được nêu trên giống trong hình minh họa.
+ta thấy, khi cung cấp vào bộ đệm thì địa chỉ sẽ tăng dần để chứa riêng các ký tự đầu vào. Vì vậy, khi vượt quá sức chứa của vùng nhớ ấy thì địa chỉ vẫn lớn dần lên các tầng ngăn xếp khác ở phía dưới, từ đó có thể ghi các địa chỉ đè lên các lớp vốn có trong stack frame quan trọng được nêu trên giống trong hình minh họa.
 
 > Để biết được địa chỉ thật của bộ đệm, nó thường xảy ra khi lệnh `sub rsp, 16` hay giá trị cao hơn thực thi trong chương trình. Ta chỉ cần cho lệnh đó chạy xong và xem đỉnh stack (giá trị RSP) là thấy địa chỉ thật của buffer
 
 - **Cách CPU fetch và thực thi các payload được ghi vào ngăn xếp?:** ta để ý, ở trong hình ngăn xếp trên, các tải trọng được cung cấp vào theo trình tự có chủ đích của attacker. Vậy phần này sẽ giải thích, luồng thực thi của nó như thế nào, ta cần hiểu rõ CPU chỉ hiểu và chạy các mã nhị phân, nó tuân theo cấu trúc của instruction encode chuẩn ISA, nghĩa là nó chạy tuần tự các lệnh (không nhiều thứ cùng lúc).
 
-  Như thế, với ROPchain, nó là một mắt xích dây chuyền. Căn cứ vào hình minh họa, nếu địa chỉ `0xtufftuff` tại return address được thực thi sau khi lệnh `ret` đã chạy, thì tương đương `RIP = 0xtufftuff (pop rdx)` sẽ được thực hiện và cộng 8 vào RSP (`RSP + 8`). Ở đây, sau khi cộng theo quy tắc vào thanh ghi RSP, thì nó sẽ lia tới vùng ngăn xếp có địa chỉ cao hơn (nơi chứa địa chỉ trỏ tới giá trị `2`), mà lệnh `pop` trong hợp ngữ (ở trường hợp này) lại lấy địa chỉ trong stack hiện tại (sau khi cộng 8) nghĩa là giá trị tại thanh ghi đỉnh của ngăn xếp vào cho rdx. Chính vì thế `rdx = 2`, tuy nhiên về thực tế nó sẽ tiếp tục thực hiện nếu Gadget tuân theo kiểu `pop rdx; ret`, nếu không chương trình sẽ lỗi (thường là SIGSEGV). Một phần tùy thuộc vào Gadget được cung cấp và hiện có trong chương trình mục tiêu.
+  Do đó, với ROPchain, nó là một mắt xích dây chuyền. Căn cứ vào hình minh họa, nếu địa chỉ `0xtufftuff` tại return address được thực thi sau khi lệnh `ret` đã chạy, thì tương đương `RIP = 0xtufftuff (pop rdx)` sẽ được thực hiện và cộng 8 vào RSP (`RSP + 8`). Ở đây, sau khi cộng theo quy tắc vào thanh ghi RSP, thì nó sẽ lia tới vùng ngăn xếp có địa chỉ cao hơn (nơi chứa địa chỉ trỏ tới giá trị `2`), mà lệnh `pop` trong hợp ngữ (ở trường hợp này) lại lấy địa chỉ trong stack hiện tại (sau khi cộng 8) nghĩa là giá trị tại thanh ghi đỉnh của ngăn xếp vào cho rdx. Chính vì thế `rdx = 2`, tuy nhiên về thực tế nó sẽ tiếp tục thực hiện nếu Gadget tuân theo kiểu `pop rdx; ret`, nếu không chương trình sẽ lỗi (thường là SIGSEGV). Một phần tùy thuộc vào Gadget được cung cấp và hiện có trong chương trình mục tiêu.
 
 ---
 
@@ -274,7 +274,7 @@ như thế, kết quả cho thấy chương trình :
 
 ### 4.2 Tìm Gadget phù hợp
 
-Trong công đoạn chế tạo một ROPchain hoàn chỉnh, ta cần những Gadget phù hợp và phục vụ cho mục đích. Chúng tôi dùng công cụ `ROPgadget` để thực thi công việc này và lọc ra những chuỗi lệnh cần thiết:
+Trong quá trình xây dựng một ROPchain hoàn chỉnh, ta cần những Gadget phù hợp và phục vụ cho mục đích. Chúng tôi dùng công cụ `ROPgadget` để thực thi công việc này và lọc ra những chuỗi lệnh cần thiết:
 
 > ROPgadget --binary bof4 | grep -iE 'pop rax || pop rdi || pop rsi || pop rdx || syscall'
 
@@ -295,7 +295,7 @@ kết quả, có 4 Gadget chúng tôi xem là phù hợp để góp phần thự
 0x00000000004043e4 : pop rdx ; add rsp, 0x28 ; ret
 ```
 
-chuỗi này khá độc hãy để ý kỹ, nó sẽ thực hiện lệnh `pop rdx` nhưng cũng sẽ chạy thêm mã `add rsp, 0x28` kế tiếp. Nếu ta không tinh ý kỹ, thì sẽ dính bẫy ra các lỗi khó lường trước được (thường sẽ truy cập sâu vào các biến môi trường trên ngăn xếp và gây `SIGSEGV` mà không rõ lý do) vì stack sẽ đi theo chiều địa chỉ tăng dần thêm `0x28` sau khi lệnh được thực thi.
+Gadget này có tác động phụ đáng chú ý, nó sẽ thực hiện lệnh `pop rdx` nhưng cũng sẽ chạy thêm mã `add rsp, 0x28` kế tiếp. Nếu ta không tinh ý kỹ, thì sẽ dính bẫy ra các lỗi khó lường trước được (thường sẽ truy cập sâu vào các biến môi trường trên ngăn xếp và gây `SIGSEGV` mà không rõ lý do) vì stack sẽ đi theo chiều địa chỉ tăng dần thêm `0x28` sau khi lệnh được thực thi.
 
 ### 4.3 Tìm địa chỉ `gets()` symbol
 
@@ -332,7 +332,7 @@ Khi truy cập địa chỉ trỏ đến symbol `gets()` và nhập vào một d
 
 kết quả cho thấy, các địa chỉ bắt đầu từ `0x7ffff7` là thuộc vùng chịu ảnh hưởng của cơ chế bảo mật ASLR, còn nếu xuất phát từ `0x7ffffff` là của stack, cả hai kết quả đấy không thể dùng được vì nó bị xáo trộn cho mỗi lần chạy và không có đủ hai quyền đọc-ghi để lưu trữ giá trị được nhập vào từ `gets()`. Tuy nhiên, riêng phạm vi `0x406000 - 0x408000` rất lý tưởng vì nó không bị ngẫu nhiên hóa và có thể đọc-ghi được, nên chúng tôi sẽ lựa chọn vùng này.
 
-Tiếp theo, cần phải biết trong phạm vi đó, cụ thể những địa chỉ gì mà chương trình chưa sử dụng, còn trống để thích hợp bộ nhớ tạm cho chuỗi đầu vào. Như thế, chúng tôi sẽ bắt đầu tìm kiếm nó bằng lệnh `x/50gx 0x406000` để trích xuất các giá trị thập lục phân trong từng địa chỉ:
+Tiếp theo, cần phải biết trong phạm vi đó, cụ thể những địa chỉ gì mà chương trình chưa sử dụng, còn trống để thích hợp bộ nhớ tạm cho chuỗi đầu vào. Do đó, chúng tôi sẽ bắt đầu tìm kiếm nó bằng lệnh `x/50gx 0x406000` để trích xuất các giá trị thập lục phân trong từng địa chỉ:
 
 <a id="hinh-4-4-ket-qua-trich-xuat-dia-chi-nullbyte-dung-lam-vung-nho-tam"></a>
 
@@ -359,7 +359,7 @@ Lý do khiến địa chỉ giảm xuống trong phần minh họa, khá đơn g
 - **Kết quả là 0**: đây là trạng thái thứ nhất, cũng là quy ước thông thường của System V AMD64 ABI ngay trước khi thực hiện lệnh `call`. Khi nó gọi một hàm gì đó, ngay tại trước khi hoàn tất quá trình ấy, địa chỉ của thanh ghi RSP sẽ chia hết cho 16 mà không dư gì. Đại diện cho địa chỉ hiện đang được căn chỉnh hoàn toàn tương ứng với RSP đang nằm đúng tại một ranh giới chia hết cho 16 byte.
 - **Kết quả là 8**: đây là trạng thái thứ hai, khi bắt đầu thực thi một hàm sau khi đã được gọi bởi lệnh `call`. Địa chỉ của RSP phải dư 8 khi chia cho 16 `RSP mod 16 = 8`, kết quả này đại diện cho vị trí lệch 8byte tương ứng với RSP đang nằm ở vị trí lệch 8 byte so với ranh giới 16 byte.
 
-Tiếp theo, cần phải hiểu tại sao ABI lại cho hai trạng thái và ý nghĩa như thế cũng như sau khi thực thi lệnh `call` địa chỉ RSP phải dư 8. Vì trước khi hoặc sắp chạy lệnh `call`, địa chỉ lúc đó là giá trị căn chỉnh hoàn toàn (chia hết cho 16 - không dư), nhưng sau khi thực thi nó, lệnh sẽ tự động giảm RSP đi 8, như thế giá trị của thanh ghi ấy sau khi giảm sẽ dư 8 khi thực hiện lại biểu thức chia trên, cũng đồng nghĩa là sự khởi chạy và bắt đầu của hàm được gọi. Điều này tuân thủ ABI và giúp các lệnh hợp ngữ - mã máy sâu bên trong hệ thống sẽ hoạt động đúng/ổn định.
+Tiếp theo, cần phải hiểu tại sao ABI lại cho hai trạng thái và ý nghĩa như thế cũng như sau khi thực thi lệnh `call` địa chỉ RSP phải dư 8. Vì trước khi hoặc sắp chạy lệnh `call`, địa chỉ lúc đó là giá trị căn chỉnh hoàn toàn (chia hết cho 16 - không dư), nhưng sau khi thực thi nó, lệnh sẽ tự động giảm RSP đi 8, vì vậy giá trị của thanh ghi ấy sau khi giảm sẽ dư 8 khi thực hiện lại biểu thức chia trên, cũng đồng nghĩa là sự khởi chạy và bắt đầu của hàm được gọi. Điều này tuân thủ ABI và giúp các lệnh hợp ngữ - mã máy sâu bên trong hệ thống sẽ hoạt động đúng/ổn định.
 
 Nếu như trường hợp giả định, địa chỉ căn chỉnh hoàn toàn (chia hết 16 - không có dư) sau khi gọi `call` cũng như đại diện cho sự bắt đầu của hàm lệnh. Nó vẫn sẽ hoạt động nhưng điều này vi phạm nguyên tắc của ABI, như thế tồn tại vài tập lệnh - mã máy bên trong hệ thống hay chương trình sẽ gặp một số vấn đề khi hoạt động, chẳng hạn như các tập SIMD `movaps xmm0, XMMWORD PTR [rsp]`, trong đó `movaps` với toán hạng bộ nhớ yêu cầu địa chỉ phải căn chỉnh 16 byte. Nếu địa chỉ bộ nhớ không đáp ứng điều đó theo quy tắc, lệnh có thể gây ra `#GP` (General Protection Exception), thường dẫn tới SIGSEGV trên Linux.
 
@@ -380,14 +380,14 @@ Tương tự, chúng tôi vẫn sẽ sử dụng công cụ `ROPgadget` để t�
     <strong>Hình 4.5.2: kết quả trích xuất địa chỉ Gadget ret.</strong>
 </p>
 
-kết quả rất hoàn hảo, địa chỉ của nó là `0x0000000000401002` và chúng tôi sẽ dùng nó đóng góp cho công trình khai thác.
+kết quả thu được, địa chỉ của nó là `0x0000000000401002` và sẽ được sử dụng trong quá trình xây dựng ROP chain.
 
 ---
 
 ## 5.Phân tích và gia công mã khai thác
 ### 5.1 Tính và phân tích stack để soạn Gadget
 
-Khi đã tìm xong các địa chỉ/Gadget cần thiết, điều quan trọng là chúng tôi phải hiểu nó hoạt động và cấu trúc sẽ được thành lập như thế nào trên ngăn xếp trước khi thực hiện gia công tải trọng hay kịch bản để khai thác lỗ hổng trong chương trình. Như thế, việc phân tích stack là điều quan trọng và cần thiết, góp vai trò xác định hướng đi và thiết lập vị trí của địa chỉ/Gadget rời rạc thành một payload có tổ chức và rõ ràng. Căn cứ vào các địa chỉ, nguyên liệu đã tìm được, chúng tôi khai triển sơ đồ sau:
+Khi đã tìm xong các địa chỉ/Gadget cần thiết, điều quan trọng là chúng tôi phải hiểu nó hoạt động và cấu trúc sẽ được thành lập như thế nào trên ngăn xếp trước khi thực hiện gia công tải trọng hay kịch bản để khai thác lỗ hổng trong chương trình. Do đó, việc phân tích stack là điều quan trọng và cần thiết, góp vai trò xác định hướng đi và thiết lập vị trí của địa chỉ/Gadget rời rạc thành một payload có tổ chức và rõ ràng. Căn cứ vào các địa chỉ, nguyên liệu đã tìm được, chúng tôi khai triển sơ đồ sau:
 
 ```
           Địa chỉ cao

