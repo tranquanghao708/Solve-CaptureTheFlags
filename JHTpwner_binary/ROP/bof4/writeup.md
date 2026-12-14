@@ -4,35 +4,41 @@
 
 **mục lục**
 
-- [1.Lời nói đầu](#1lời-nói-đầu)
-- [2.Tổng quan về ROPchain](#2-tổng-quan-về-ropchain)
-  - [2.1 ROPchain là gì?](#21-ropchain-là-gì)
-  - [2.2 ROPchain hoạt động ra sao?](#22-ropchain-hoạt-động-ra-sao)
-  - [2.3 Stack như thế nào khi ROP được thực thi?](#23-stack-như-thế-nào-khi-rop-được-thực-thi)
-- [3.Debug và dịch ngược binary](#3debug-và-dịch-ngược-binary)
-  - [3.1 Lỗ hổng hiện có](#31-lỗ-hổng-hiện-có)
-  - [3.2 Tìm Gadget phù hợp](#32-tìm-gadget-phù-hợp)
-  - [3.3 Tìm địa chỉ `gets()` symbol](#33-tìm-địa-chỉ-gets-symbol)
-  - [3.4 Tìm địa chỉ của read-write section](#34-tìm-địa-chỉ-của-readwrite-section)
-  - [3.5 Tìm Gadget `ret` cho stack alignment](#35-tìm-địa-chỉ-ret-cho-stack-alignment)
-    - [3.5.1 Vì sao lại trích riêng phần này thay vì gộp chung?](#351-vì-sao-lại-trích-riêng-phần-này-thay-vì-gộp-chung)
-    - [3.5.2 Tìm Gadget `ret` cho stack alignment](#352-tìm-gadget-ret-cho-stack-alignment)
-- [4.Phân tích và gia công mã khai thác](#4phân-tích-và-gia-công-mã-khai-thác)
-  - [4.1 Tính và phân tích stack để soạn Gadget](#41-tính-và-phân-tích-stack-để-soạn-gadget)
-  - 4.2 Gia công mã khai thác
-    - 4.2.1 Soạn biến chứa địa chỉ Gadget
-    - 4.2.2 Gửi địa chỉ qua memset và padding
-    - 4.2.3 Đa tiến trình với `fork()` và `execl()`
-    - 4.2.4 C2 điều khiển shell với 2D communicate
-- 5.Khai thác và kết quả
-  - 5.1 Chạy mã khai thác và cấu hình
-  - 5.2 Kết quả
-- 6.Tổng kết
-- 7.Tài liệu tham khảo
+- [1.Danh mục hình vẽ](#1danh-mục-hình-vẽ)
+- [2.Lời nói đầu](#2lời-nói-đầu)
+- [3.Tổng quan về ROPchain](#3-tổng-quan-về-ropchain)
+  - [3.1 ROPchain là gì?](#31-ropchain-là-gì)
+  - [3.2 ROPchain hoạt động ra sao?](#32-ropchain-hoạt-động-ra-sao)
+  - [3.3 Stack như thế nào khi ROP được thực thi?](#33-stack-như-thế-nào-khi-rop-được-thực-thi)
+- [4.Debug và dịch ngược binary](#4debug-và-dịch-ngược-binary)
+  - [4.1 Lỗ hổng hiện có](#41-lỗ-hổng-hiện-có)
+  - [4.2 Tìm Gadget phù hợp](#42-tìm-gadget-phù-hợp)
+  - [4.3 Tìm địa chỉ `gets()` symbol](#43-tìm-địa-chỉ-gets-symbol)
+  - [4.4 Tìm địa chỉ của read-write section](#44-tìm-địa-chỉ-của-readwrite-section)
+  - [4.5 Tìm Gadget `ret` cho stack alignment](#45-tìm-địa-chỉ-ret-cho-stack-alignment)
+    - [4.5.1 Vì sao lại trích riêng phần này thay vì gộp chung?](#451-vì-sao-lại-trích-riêng-phần-này-thay-vì-gộp-chung)
+    - [4.5.2 Tìm Gadget `ret` cho stack alignment](#452-tìm-gadget-ret-cho-stack-alignment)
+- [5.Phân tích và gia công mã khai thác](#5phân-tích-và-gia-công-mã-khai-thác)
+  - [5.1 Tính và phân tích stack để soạn Gadget](#51-tính-và-phân-tích-stack-để-soạn-gadget)
+  - 5.2 Gia công mã khai thác
+    - 5.2.1 Soạn biến chứa địa chỉ Gadget
+    - 5.2.2 Gửi địa chỉ qua memset và padding
+    - 5.2.3 Đa tiến trình với `fork()` và `execl()`
+    - 5.2.4 C2 điều khiển shell với 2D communicate
+- 6.Khai thác và kết quả
+  - 6.1 Chạy mã khai thác và cấu hình
+  - 6.2 Kết quả
+- 7.Tổng kết
+- 8.Tài liệu tham khảo
 
 ---
 
-## 1.Lời nói đầu
+## 1.Danh mục hình vẽ
+
+- [hình 4.1: phân tích ngược với công cụ ghidra](#hinh-4-1-phan-tich-nguoc-voi-cong-cu-ghidra)
+---
+
+## 2.Lời nói đầu
 
 Bản báo cáo này ghi lại những thông tin, lời giải, cơ chế liên quan mật thiết đến bài nhị phân. Chúng tôi sẽ liệt kê, phân tích và nêu cách thức hoạt động cũng như kiến thức cần thiết cho bài này. Điều đầu tiên, chúng tôi muốn đề cập đến chính là môi trường vì mỗi bài như thế sẽ cần đến môi trường tương ứng cho mỗi kết quả, nó góp phần làm thay đổi kết quả hay cách thức kỹ thuật trung gian, chỉ cần môi trường thay đổi (vùng nhớ/đệm, bộ nhớ hay đơn giản là phiên bản) thì đủ để cho kết quả không như kỳ vọng. Bài này chúng tôi đã giải quyết nó trong môi trường :
 
@@ -57,8 +63,8 @@ các thông tin không xác định, chúng tôi đã tải bài nhị phân tr�
 
 ---
 
-## 2.Tổng quan về ROPchain
-### 2.1 ROPchain là gì?
+## 3.Tổng quan về ROPchain
+### 3.1 ROPchain là gì?
 
   Là một chuỗi dùng các lệnh hợp ngữ có sẵn trong chương trình (ROP) để nối thành một luồng thực thi (chương trình nhỏ) theo ý định của attacker và kết thúc bằng một lệnh chuyển điều khiển như (`ret`) nếu đã chiếm được quyền điều khiển (thường thao túng RIP qua BOF vulnerability) trước đó.
 
@@ -75,7 +81,7 @@ trong đó các địa chỉ như `0x0000000000403e93` trỏ đến các đoạn
 > [!NOTE]
 > Gadget không phải một hàm, nó là một đoạn mã ngắn (thường chỉ gồm 1 đến vài lệnh assembly kết thúc bằng các câu lệnh chuyển điều khiển) được trích xuất từ các hàm có sẵn để kẻ tấn công xâu chuỗi lại nhằm điều khiển luồng thực thi. Còn hàm là một khối mã hoàn chỉnh được lập trình viên viết ra để thực hiện một tác vụ cụ thể
 
-### 2.2 ROPchain hoạt động ra sao?
+### 3.2 ROPchain hoạt động ra sao?
 
   Khi chương trình hoạt động và xem như attacker đã thao túng được RIP. Họ sẽ thực hiện viết 1 mã khai thác, nối các địa chỉ Gadget đã được tìm thấy trong công cụ `ROPgadget`. Thường cấu trúc như sau:
 
@@ -100,7 +106,7 @@ ______________________________________________________________________
 
 với giá trị `0`, trong C ta thường gán nó vào một biến và dùng `memset()` lấy địa chỉ cung cấp theo offset 8byte ở kiến trúc 64bit.
 
-### 2.3 Stack như thế nào khi ROP được thực thi?
+### 3.3 Stack như thế nào khi ROP được thực thi?
 
 Stack chỉ đi từ địa chỉ thấp xuống là chiều của nó khi cấp phát thêm không gian, nếu dữ liệu ghi vào vùng đệm ấy thì địa chỉ vẫn tăng dần. RSP luôn trỏ đến đỉnh của ngăn xếp và RBP thường được lưu làm mốc (trong trường hợp hàm sử dụng frame pointer), cho sơ đồ :
 
@@ -198,8 +204,8 @@ ta thấy, khi cung cấp vào bộ đệm thì địa chỉ sẽ tăng dần đ
 
 ---
 
-## 3.Debug và dịch ngược binary
-### 3.1 Lỗ hổng hiện có
+## 4.Debug và dịch ngược binary
+### 4.1 Lỗ hổng hiện có
 
 Phần này chúng tôi sẽ hiểu chương trình có gì và sẽ hoạt động thế nào, các cơ chế bảo mật hiện có. Đầu tiên chúng tôi nói đến ghidra và soi tổng quan xem, cấu trúc lẫn các hàm bên trong đó có gì:
 
@@ -207,11 +213,16 @@ Phần này chúng tôi sẽ hiểu chương trình có gì và sẽ hoạt đ�
 <tr>
 <td width="35%" length="50%">
 
-<p align="center">
-	<kbd>
-	<img src="image/image0.png" alt="ghidra debug"/>
-	</kbd>
-</p>
+<figure id="hinh-4-1-phan-tich-nguoc-voi-cong-cu-ghidra">
+    <p align="center">
+        <kbd>
+            <img src="image/image0.png" alt="Hình 4.1: Phân tích ngược với công cụ Ghidra"/>
+        </kbd>
+    </p>
+    <figcaption align="center">
+        Hình 4.1 – Phân tích ngược với công cụ Ghidra
+    </figcaption>
+</figure>
 
 </td>
 <td>
@@ -245,7 +256,7 @@ như thế, kết quả cho thấy chương trình :
 
 đó cũng là lý do `checksec` đưa ra kết quả chương trình có sử dụng canary.
 
-### 3.2 Tìm Gadget phù hợp
+### 4.2 Tìm Gadget phù hợp
 
 Trong công đoạn chế tạo một ROPchain hoàn chỉnh, ta cần những Gadget phù hợp và phục vụ cho mục đích. Chúng tôi dùng công cụ `ROPgadget` để thực thi công việc này và lọc ra những chuỗi lệnh cần thiết:
 
@@ -263,9 +274,9 @@ kết quả, có 4 Gadget chúng tôi xem là phù hợp để góp phần thự
 0x00000000004043e4 : pop rdx ; add rsp, 0x28 ; ret
 ```
 
-chuỗi này khá độc, hãy để ý kỹ `add rsp, 0x28`, nghĩa là nó sẽ thực hiện lệnh `pop rdx` nhưng cũng sẽ chạy thêm mã `add rsp, 0x28` kế tiếp. Nếu ta không tinh ý kỹ, thì sẽ dính bẫy ra các lỗi khó lường trước được (thường sẽ truy cập sâu vào các biến môi trường trên ngăn xếp và gây `SIGSEGV` mà không rõ lý do)
+chuỗi này khá độc hãy để ý kỹ, nó sẽ thực hiện lệnh `pop rdx` nhưng cũng sẽ chạy thêm mã `add rsp, 0x28` kế tiếp. Nếu ta không tinh ý kỹ, thì sẽ dính bẫy ra các lỗi khó lường trước được (thường sẽ truy cập sâu vào các biến môi trường trên ngăn xếp và gây `SIGSEGV` mà không rõ lý do) vì stack sẽ đi theo chiều địa chỉ tăng dần thêm `0x28` sau khi lệnh được thực thi.
 
-### 3.3 Tìm địa chỉ `gets()` symbol
+### 4.3 Tìm địa chỉ `gets()` symbol
 
 Việc này cần thiết vì nếu đã ghi đè `ret` thông qua buffer overflow hoàn tất, ta cần khởi chạy `gets()` để tiến hành nhập vào chuỗi `/bin/sh`, nguyên nhân là nó không tồn tại trong bài nhị phân hiện tại. Để làm được việc này, chúng tôi dùng `objdump` để trích xuất bảng symbol hiện có trong chương trình, do bài này chưa thông qua cơ chế xóa các tên hàm trong đó:
 
@@ -279,7 +290,7 @@ Việc này cần thiết vì nếu đã ghi đè `ret` thông qua buffer overfl
 
 kết quả cho thấy, nó nằm ở địa chỉ `0x0000000000401510`.
 
-### 3.4 Tìm địa chỉ của read-write section
+### 4.4 Tìm địa chỉ của read-write section
 
 Khi truy cập địa chỉ trỏ đến symbol `gets()` và nhập vào một dữ liệu, ta cần phải có một bộ lưu trữ/vùng nhớ đệm tạm thời để chứa chuỗi đó, chính là mục đích của phần này. Để tìm được một vùng địa chỉ như thế, chúng tôi cần debug chương trình và rà soát các địa chỉ tĩnh trong đó sao cho phát hiện các vùng nhớ chưa được sử dụng (thường sẽ là vùng null-byte). Trước hết, chúng tôi cần phải xác định xem, vùng địa chỉ tĩnh của chương trình đang ở phạm vi bắt đầu - kết thúc nào bằng lệnh `vmmap` trong GDB/pwndbg :
 
@@ -303,8 +314,8 @@ Tiếp theo, cần phải biết trong phạm vi đó, cụ thể những địa
 
 kết quả, chúng tôi đã cố tình chừa đi (không tô mờ) những mẫu địa chỉ đã và chưa được sử dụng cho mục đích dễ dàng nhận diện sự khác biệt hơn. Ở đây, với những dãy rối loạn chẳng hạn như `0x00000008070c7606	0x0000000000000000`, nghĩa là chúng đã được sử dụng và không còn nguyên vẹn vùng nhớ nữa, nếu dùng nó làm bộ đệm cho chuỗi đầu vào thì sẽ gây lỗi trong việc khai thác với xác suất rất cao. Còn những dãy hoàn hảo giống như `0x0000000000000000	0x0000000000000000` trong địa chỉ `0x406c80`, là vùng lý tưởng để làm bộ nhớ đệm cho dữ liệu, nên chúng tôi sẽ lựa chọn địa chỉ này.
 
-### 3.5 Tìm Gadget `ret` cho stack alignment
-#### 3.5.1 Vì sao lại trích riêng phần này thay vì gộp chung?
+### 4.5 Tìm Gadget `ret` cho stack alignment
+#### 4.5.1 Vì sao lại trích riêng phần này thay vì gộp chung?
 
 Vì phần này cần giải thích kỹ, nếu không sẽ khó hiểu tại sao lại cần Gadget này. Khi thực hiện khai thác, cần phải đảm bảo độ chính xác của stack alignment cho ngăn xếp. Stack alignment hay còn được gọi là căn chỉnh ngăn xếp, chúng được hiểu rằng khi thực hiện một lời gọi hàm thông thường bằng `call`, địa chỉ RSP ngay trước lệnh `call` phải chia hết cho 16. Vì `call` đẩy địa chỉ trả về (8 byte) lên stack, tại điểm bắt đầu thực thi hàm được gọi, thông thường `RSP mod 16 = 8`.
 - **Ví dụ minh họa:** trạng thái trước `call` có địa chỉ `0x1000` và nó chia hết cho 16, nhưng sau khi `call` đẩy return address thì lại giảm xuống còn `0x0ff8` lúc này `RSP mod 16 = 8`.
@@ -315,16 +326,16 @@ Lý do khiến địa chỉ giảm xuống trong phần minh họa, khá đơn g
 
 Tiếp theo, cần phải hiểu tại sao ABI lại cho hai trạng thái và ý nghĩa như thế cũng như sau khi thực thi lệnh `call` địa chỉ RSP phải dư 8. Vì trước khi hoặc sắp chạy lệnh `call`, địa chỉ lúc đó là giá trị căn chỉnh hoàn toàn (chia hết cho 16 - không dư), nhưng sau khi thực thi nó, lệnh sẽ tự động giảm RSP đi 8, như thế giá trị của thanh ghi sau khi giảm khi chia lúc này sẽ dư 8 cũng đồng nghĩa là sự khởi chạy và bắt đầu của hàm được gọi. Điều này tuân thủ ABI và giúp các lệnh hợp ngữ - mã máy sâu bên trong hệ thống sẽ hoạt động đúng/ổn định.
 
-Nếu như trường hợp giả định, địa chỉ căn chỉnh hoàn toàn (chia hết 16 - không có dư) sau khi gọi `call` cũng như đại diện cho sự bắt đầu của hàm lệnh. Nó vẫn sẽ hoạt động nhưng điều này vi phạm nguyên tắc của ABI, như thế các lệnh - mã máy bên trong hệ thống hay chương trình sẽ hoạt động sai, chẳng hạn như các tập SIMD `movaps xmm0, XMMWORD PTR [rsp]`, trong đó `movaps` với toán hạng bộ nhớ yêu cầu địa chỉ phải căn chỉnh 16 byte. Nếu địa chỉ bộ nhớ không được căn chỉnh đúng, lệnh có thể gây ra `#GP` (General Protection Exception), thường dẫn tới SIGSEGV trên Linux.
+Nếu như trường hợp giả định, địa chỉ căn chỉnh hoàn toàn (chia hết 16 - không có dư) sau khi gọi `call` cũng như đại diện cho sự bắt đầu của hàm lệnh. Nó vẫn sẽ hoạt động nhưng điều này vi phạm nguyên tắc của ABI, như thế tồn tại vài tập lệnh - mã máy bên trong hệ thống hay chương trình sẽ gặp một số vấn đề khi hoạt động, chẳng hạn như các tập SIMD `movaps xmm0, XMMWORD PTR [rsp]`, trong đó `movaps` với toán hạng bộ nhớ yêu cầu địa chỉ phải căn chỉnh 16 byte. Nếu địa chỉ bộ nhớ không đáp ứng điều đó theo quy tắc, lệnh có thể gây ra `#GP` (General Protection Exception), thường dẫn tới SIGSEGV trên Linux.
 
 Cũng cần hiểu chính xác, lệch hai trạng thái hay vi phạm ABI không tự động gây lỗi, `RSP mod 16 = 8` cũng không đảm bảo mọi địa chỉ truy cập đều căn chỉnh. Vấn đề chỉ xuất hiện khi nhu cầu căn chỉnh của các tập lệnh đặc biệt trong mã mà bộ nhớ hay địa chỉ không đáp ứng được. Đó cũng là lý do vì sao khi khai thác ROPchain bài này, chúng tôi cần phải dùng thêm Gadget `ret` để căn chỉnh lại bộ nhớ nhưng vẫn giữ nguyên cơ chế hoạt động, chỉ đơn giản là tránh những lỗi không mong muốn và kỳ vọng công đoạn sẽ ổn định hơn trong quá trình.
 
-#### 3.5.2 Tìm Gadget `ret` cho stack alignment
+#### 4.5.2 Tìm Gadget `ret` cho stack alignment
 
 ---
 
-## 4.Phân tích và gia công mã khai thác
-### 4.1 Tính và phân tích stack để soạn Gadget
+## 5.Phân tích và gia công mã khai thác
+### 5.1 Tính và phân tích stack để soạn Gadget
 
 Khi đã tìm xong các địa chỉ/Gadget cần thiết, điều quan trọng là chúng tôi phải hiểu nó hoạt động và cấu trúc sẽ được thành lập như thế nào trên ngăn xếp trước khi thực hiện gia công tải trọng hay kịch bản để khai thác lỗ hổng trong chương trình. Như thế, việc phân tích stack là điều quan trọng và cần thiết, góp vai trò xác định hướng đi và thiết lập vị trí của địa chỉ/Gadget rời rạc thành một payload có tổ chức và rõ ràng. Căn cứ vào các địa chỉ, nguyên liệu đã tìm được, chúng tôi khai triển sơ đồ sau:
 
