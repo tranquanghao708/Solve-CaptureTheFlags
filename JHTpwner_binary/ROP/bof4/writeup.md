@@ -400,25 +400,25 @@ Khi đã tìm xong các địa chỉ/Gadget cần thiết, điều quan trọng 
 |_________________|      |__________|
 |    Gadget 11    | ---> | 0x000000 | <- Tham số 0
 |_________________|      |__________|
-|    Gadget 10    | ---> | 0x4043e4 | <- POP Rdx
+|    Gadget 10    | ---> | 0x4043e4 | <- POP Rdx; add rsp, 0x28; ret
 |_________________|      |__________|
 |    Gadget 9     | ---> | 0x000000 | <- Tham số 0
 |_________________|      |__________|
-|    Gadget 8     | ---> | 0x4015ae | <- POP Rsi
+|    Gadget 8     | ---> | 0x4015ae | <- POP Rsi; ret
 |_________________|      |__________|
 |    Gadget 7     | ---> | 0x406c80 | <- read write section
 |_________________|      |__________|
-|    Gadget 6     | ---> | 0x40220e | <- POP Rdi
+|    Gadget 6     | ---> | 0x40220e | <- POP Rdi; ret
 |_________________|      |__________|
 |    Gadget 5     | ---> |   0x3b   | <- Syscall number
 |_________________|      |__________|
-|    Gadget 4     | ---> | 0x401001 | <- POP rax
+|    Gadget 4     | ---> | 0x401001 | <- POP rax; ret
 |_________________|      |__________|
 |    Gadget 3     | ---> | 0x401510 | <- Gets() symbol
 |_________________|      |__________|
 |    Gadget 2     | ---> | 0x406c80 | <- read write section
 |_________________|      |__________|
-|    Gadget 1     | ---> | 0x40220e | <- POP Rdi
+|    Gadget 1     | ---> | 0x40220e | <- POP Rdi; ret
 |-----------------|      |----------|
 | return address  | ---> | 0x401002 | <- Ret, stack alignment
 |                 |      |          |
@@ -434,3 +434,5 @@ Khi đã tìm xong các địa chỉ/Gadget cần thiết, điều quan trọng 
           Địa chỉ thấp
           (0x00000000)
 ```
+
+do đó, đây là sơ đồ phân tích dự đoán. Chúng tôi kỳ vọng nó sẽ hoạt động ổn định, đầu tiên làm tràn bộ đệm và ghi đè saved RBP, cung cấp cho tầng return address địa chỉ trỏ đến Gadget `ret` để làm stack alignment, khi hoạt động thì sẽ gọi tiếp `POP rdi; ret` cho việc lấy địa chỉ read write section và đưa dữ liệu của ngăn xếp kế tiếp vào RIP rồi thực thi (ở đây là `gets()` symbol). Cứ như thế dây chuyền đến syscall.
