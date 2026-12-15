@@ -21,7 +21,7 @@
 - [5.Phân tích và gia công mã khai thác](#5phân-tích-và-gia-công-mã-khai-thác)
   - [5.1 Tính và phân tích stack để soạn Gadget](#51-tính-và-phân-tích-stack-để-soạn-gadget)
   - [5.2 Gia công mã khai thác](#52-gia-công-mã-khai-thác)
-    - 5.2.1 Soạn biến chứa địa chỉ Gadget
+    - [5.2.1 Soạn biến chứa địa chỉ Gadget](#521-soạn-biến-chứa-địa-chỉ-gadget)
     - 5.2.2 Gửi địa chỉ qua memset và padding
     - 5.2.3 Đa tiến trình với `fork()` và `execl()`
     - 5.2.4 C2 điều khiển shell với 2D communicate
@@ -43,6 +43,7 @@
 - [Hình 4.4: kết quả trích xuất vùng địa chỉ read-write section](#hinh-4-4-ket-qua-trich-xuat-dia-chi-rw-section)
 - [Hình 4.4: kết quả trích xuất địa chỉ null-byte dùng làm vùng nhớ tạm](#hinh-4-4-ket-qua-trich-xuat-dia-chi-nullbyte-dung-lam-vung-nho-tam)
 - [Hình 4.5.2: kết quả trích xuất địa chỉ Gadget ret](#hinh-4-5-2-ket-qua-trich-xuat-dia-chi-gadget-ret)
+- [Hình 5.2.1: sử dụng `objdump` để dịch ngược và xác định giá trị giới hạn trong bộ đệm](#hinh-5-2-1-su-dung-objdump-de-dich-nguoc-va-xac-dinh-gia-tri-gioi-han-trong-bo-dem)
 
 ---
 
@@ -352,7 +353,7 @@ kết quả, chúng tôi đã cố tình chừa đi (không tô mờ) những m�
 ### 4.5 Tìm Gadget `ret` cho stack alignment
 #### 4.5.1 Vì sao lại trích riêng phần này thay vì gộp chung?
 
-Vì phần này cần giải thích kỹ, nếu không sẽ khó hiểu tại sao lại cần Gadget này. Khi thực hiện khai thác, cần phải đảm bảo độ chính xác của stack alignment cho ngăn xếp. Stack alignment hay còn được gọi là căn chỉnh ngăn xếp, chúng được hiểu rằng khi thực hiện một lời gọi hàm thông thường bằng `call`, địa chỉ RSP ngay trước lệnh `call` phải chia hết cho 16. Vì `call` đẩy địa chỉ trả về (8 byte) lên stack, tại điểm bắt đầu thực thi hàm được gọi, thông thường `RSP mod 16 = 8`.
+Vì phần này cần giải thích kỹ, nếu không sẽ khó hiểu tại sao lại cần Gadget này. Khi thực hiện khai thác, cần phải đảm bảo độ chính xác của stack alignment cho ngăn xếp hay còn được gọi là căn chỉnh ngăn xếp, chúng được hiểu rằng khi thực hiện một lời gọi hàm thông thường bằng `call`, địa chỉ RSP ngay trước lệnh `call` phải chia hết cho 16, vì `call` đẩy địa chỉ trả về (8 byte) lên stack, tại điểm bắt đầu thực thi hàm được gọi, thông thường `RSP mod 16 = 8`.
 - **Ví dụ minh họa:** trạng thái trước `call` có địa chỉ `0x1000` và nó chia hết cho 16, nhưng sau khi `call` đẩy return address thì lại giảm xuống còn `0x0ff8` lúc này `RSP mod 16 = 8`.
 
 Lý do khiến địa chỉ giảm xuống trong phần minh họa, khá đơn giản vì thanh ghi RSP luôn trỏ đến đỉnh của ngăn xếp, nó luôn đi theo hướng (cao -> thấp) nên việc gọi `call` tương ứng `0x1000 - 8 = 0x0ff8` là điều rất dễ hiểu. Còn biểu thức `RSP mod 16 = 8`, biểu thị trạng thái căn chỉnh stack tại một thời điểm nhất định trong quy ước gọi hàm System V AMD64 ABI. Chúng tôi sẽ giải thích biểu thức này thật kỹ, vì nó liên quan mật thiết đến câu trả lời "vì sao lại căn chỉnh ngăn xếp khi khai thác bài nhị phân này?". Đầu tiên, nó không chỉ là phép chia lấy dư, mà còn có hai trạng thái rất quan trọng, trong đó:
@@ -437,3 +438,40 @@ RBP-8     | local variables | ---> | AAAAAAAA |     /
 do đó, đây là sơ đồ phân tích dự đoán. Chúng tôi kỳ vọng nó sẽ hoạt động ổn định, đầu tiên làm tràn bộ đệm và ghi đè saved RBP, cung cấp cho tầng return address địa chỉ trỏ đến Gadget `ret` để làm stack alignment, khi hoạt động thì sẽ gọi tiếp `POP rdi; ret` cho việc lấy địa chỉ read write section và đưa dữ liệu của ngăn xếp kế tiếp vào RIP rồi thực thi (ở đây là `gets()` symbol), khi đó kết quả sau công đoạn thực thi ấy có thể sẽ thành `gets(read_write_section_area);`, cũng là mình chứng cho mục đích của vùng read write section trên làm bộ đệm. Cứ như thế dây chuyền đến syscall.
 
 ### 5.2 Gia công mã khai thác
+#### 5.2.1 Soạn biến chứa địa chỉ Gadget
+
+Trước khi làm bất cứ điều gì, bước đầu tiên chúng tôi cần phải soạn biến chứa địa chỉ Gadget và cấu hình đặt tên cho nó đầy đủ nhất có thể. Giống như sau:
+
+```c
+	uint64_t pop_rax = 0x0000000000401001;
+	uint64_t pop_rdi = 0x000000000040220e;
+	uint64_t pop_rsi = 0x00000000004015ae;
+	uint64_t pop_rdx = 0x00000000004043e4;
+	uint64_t system_call = 0x000000000040132e;
+	uint64_t symbol_gets = 0x401510;
+	uint64_t ret = 0x401002; //stack alignment.
+	uint64_t rw_section = 0x406c80;
+	uint64_t tmp_zero = 0; /*vì địa chỉ 0x000000 khi trên stack chương trình
+                             sẽ thực thi ở địa chỉ đó và gây SIGSEGV. Do đó,
+                             cần thiết lập một biến có giá trị 0, lấy địa chỉ
+                             của biến đó cấp lên ngăn xếp thay cho địa chỉ cũ,
+                             lúc này khi truy cập địa chỉ mới sẽ trỏ đến giá trị
+                             mong muốn.
+                           */
+	uint64_t syscall_number = 0x3b;
+	char buf[1000]; //cái này dùng để lưu payload.
+
+	int offset = 88; //Offset làm tràn buffer và tới return address.
+```
+
+từ đoạn trên, chúng tôi sẽ giải thích rõ vì sao lại biết trước giá trị giới hạn của vùng nhớ đệm là `80` byte (`8` byte cộng lại để trỏ đến return address không lạ gì - nguyên lý của ngăn xếp). Khá đơn giản, chỉ cần hiểu bộ đệm đó ở đâu trong chương trình và nó có phải mục tiêu chính không, khi đó sử dụng công cụ dịch ngược sang hợp ngữ ở chính khu vực đó, phân tích/tìm kiếm instruction nào cấp phát trong vùng nhớ là đã xác định được giá trị giới hạn của nó.
+
+<id>hinh-5-2-1-su-dung-objdump-de-dich-nguoc-va-xac-dinh-gia-tri-gioi-han-trong-bo-dem</id>
+<p align="center">
+<img src="image/image8.png"/>
+</p>
+<p align="center">
+	<strong>Hình 5.2.1: sử dụng `objdump` để dịch ngược và xác định giá trị giới hạn trong bộ đệm.</strong>
+</p>
+
+kết quả trong ảnh cho thấy `sub $0x50,%rsp` (`sub rsp, 0x50` dịch sang intel) là minh chứng, trong đó `0x50` là `80` nếu đổi sang hệ cơ số 10 và chúng thực hiện trừ giá trị đó vào trong RSP. Như thế, vùng nhớ đệm đã được cấp phát, chúng tôi xác định nó bằng cách này.
