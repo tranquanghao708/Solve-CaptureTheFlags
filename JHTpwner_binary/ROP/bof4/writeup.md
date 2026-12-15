@@ -464,7 +464,7 @@ Trước khi làm bất cứ điều gì, bước đầu tiên chúng tôi cần
 	int offset = 88; //Offset làm tràn buffer và tới return address.
 ```
 
-từ đoạn trên, chúng tôi sẽ giải thích rõ vì sao lại biết trước giá trị giới hạn của vùng nhớ đệm là `80` byte (`8` byte cộng lại để trỏ đến return address không lạ gì - nguyên lý của ngăn xếp). Khá đơn giản, chỉ cần hiểu bộ đệm đó ở đâu trong chương trình và nó có phải mục tiêu chính không, khi đó sử dụng công cụ dịch ngược sang hợp ngữ ở chính khu vực đó, phân tích/tìm kiếm instruction nào cấp phát trong vùng nhớ là đã xác định được giá trị giới hạn của nó.
+từ đoạn trên, chúng tôi sẽ giải thích rõ vì sao lại biết trước giá trị giới hạn của vùng nhớ đệm là `80` byte (`8` byte cộng lại để trỏ đến return address không lạ gì - nguyên lý của ngăn xếp) và kiểu dữ liệu `uint64_t`. Đầu tiên là bộ đệm, khá đơn giản chỉ cần hiểu bộ đệm đó ở đâu trong chương trình và nó có phải mục tiêu chính không, khi đó sử dụng công cụ dịch ngược sang hợp ngữ ở chính khu vực đó, phân tích/tìm kiếm instruction nào cấp phát trong vùng nhớ là đã xác định được giá trị giới hạn của nó.
 
 <a id="hinh-5-2-1-su-dung-objdump-de-dich-nguoc-va-xac-dinh-gia-tri-gioi-han-trong-bo-dem"></a>
 <p align="center">
@@ -474,7 +474,9 @@ từ đoạn trên, chúng tôi sẽ giải thích rõ vì sao lại biết trư
 	<strong>Hình 5.2.1: sử dụng objdump để dịch ngược và xác định giá trị giới hạn trong bộ đệm.</strong>
 </p>
 
-kết quả trong ảnh cho thấy `sub $0x50,%rsp` (`sub rsp, 0x50` dịch sang intel) là minh chứng, trong đó `0x50` là `80` nếu đổi sang hệ cơ số 10 và chúng thực hiện trừ giá trị đó vào trong RSP. Như thế, vùng nhớ đệm đã được cấp phát, chúng tôi xác định nó bằng cách này. Vì vậy, phần này đã hoàn tất việc khởi tạo biến cục bộ gán các địa chỉ/Gadget vào theo các tên được đặt tương ứng với nó, tiếp theo chúng tôi sẽ tiến hành gửi các địa chỉ ấy lẫn giá trị cố định (làm đệm) lên ngăn xếp tại mục `5.2.2`.
+kết quả trong ảnh cho thấy `sub $0x50,%rsp` (`sub rsp, 0x50` dịch sang intel) là minh chứng, trong đó `0x50` là `80` nếu đổi sang hệ cơ số 10 và chúng thực hiện trừ giá trị đó vào trong RSP. Như thế, vùng nhớ đệm đã được cấp phát, chúng tôi xác định nó bằng cách này. Kế tiếp liên quan đến kiểu dữ liệu, chúng tôi sử dụng `uint64_t` vì địa chỉ ảo trong hệ thống/bộ nhớ là 64bit, nên nó phù hợp hơn, có thể dùng `unsigned long long` hoặc `uint32_t` (nếu 32bit) cũng hoạt động, nhưng về cơ bản chúng tôi vẫn dùng `uint64_t` do tính ổn định và di động của nó.
+
+Vì vậy, phần này đã hoàn tất việc khởi tạo biến cục bộ gán các địa chỉ/Gadget vào theo các tên được đặt tương ứng với nó, tiếp theo chúng tôi sẽ tiến hành gửi các địa chỉ ấy lẫn giá trị cố định (làm đệm) lên ngăn xếp tại mục `5.2.2`.
 
 #### 5.2.2 Gửi địa chỉ qua memset và padding vào bộ đệm
 
