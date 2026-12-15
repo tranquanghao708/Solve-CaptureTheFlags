@@ -22,7 +22,7 @@
   - [5.1 Tính và phân tích stack để soạn Gadget](#51-tính-và-phân-tích-stack-để-soạn-gadget)
   - [5.2 Gia công mã khai thác](#52-gia-công-mã-khai-thác)
     - [5.2.1 Soạn biến chứa địa chỉ Gadget](#521-soạn-biến-chứa-địa-chỉ-gadget)
-    - 5.2.2 Gửi địa chỉ qua memset và padding
+    - [5.2.2 Gửi địa chỉ qua memset và padding vào bộ đệm](#522-gửi-địa-chỉ-qua-memset-và-padding-vao-bo-dem)
     - 5.2.3 Đa tiến trình với `fork()` và `execl()`
     - 5.2.4 C2 điều khiển shell với 2D communicate
 - 6.Khai thác và kết quả
@@ -471,7 +471,11 @@ từ đoạn trên, chúng tôi sẽ giải thích rõ vì sao lại biết trư
 <img src="image/image8.png"/>
 </p>
 <p align="center">
-	<strong>Hình 5.2.1: sử dụng `objdump` để dịch ngược và xác định giá trị giới hạn trong bộ đệm.</strong>
+	<strong>Hình 5.2.1: sử dụng objdump để dịch ngược và xác định giá trị giới hạn trong bộ đệm.</strong>
 </p>
 
-kết quả trong ảnh cho thấy `sub $0x50,%rsp` (`sub rsp, 0x50` dịch sang intel) là minh chứng, trong đó `0x50` là `80` nếu đổi sang hệ cơ số 10 và chúng thực hiện trừ giá trị đó vào trong RSP. Như thế, vùng nhớ đệm đã được cấp phát, chúng tôi xác định nó bằng cách này.
+kết quả trong ảnh cho thấy `sub $0x50,%rsp` (`sub rsp, 0x50` dịch sang intel) là minh chứng, trong đó `0x50` là `80` nếu đổi sang hệ cơ số 10 và chúng thực hiện trừ giá trị đó vào trong RSP. Như thế, vùng nhớ đệm đã được cấp phát, chúng tôi xác định nó bằng cách này. Vì vậy, phần này đã hoàn tất việc khởi tạo biến cục bộ gán các địa chỉ/Gadget vào theo các tên được đặt tương ứng với nó, tiếp theo chúng tôi sẽ tiến hành gửi các địa chỉ ấy lẫn giá trị cố định (làm đệm) lên ngăn xếp tại mục `5.2.2`.
+
+#### 5.2.2 Gửi địa chỉ qua memset và padding vào bộ đệm
+
+Tiếp nối quy trình ở mục vừa rồi, phần này sẽ gửi dữ liệu trong các biến đã khởi tạo vào bộ đệm, mục đích chính khá đơn giản là tạo một chuỗi tải trọng có cấu trúc và chính xác để cung cấp từng mảnh đoạn vào các ô nhớ trong ngăn xếp.
