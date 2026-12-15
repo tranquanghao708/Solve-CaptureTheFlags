@@ -466,7 +466,7 @@ Trước khi làm bất cứ điều gì, bước đầu tiên chúng tôi cần
 
 từ đoạn trên, chúng tôi sẽ giải thích rõ vì sao lại biết trước giá trị giới hạn của vùng nhớ đệm là `80` byte (`8` byte cộng lại để trỏ đến return address không lạ gì - nguyên lý của ngăn xếp). Khá đơn giản, chỉ cần hiểu bộ đệm đó ở đâu trong chương trình và nó có phải mục tiêu chính không, khi đó sử dụng công cụ dịch ngược sang hợp ngữ ở chính khu vực đó, phân tích/tìm kiếm instruction nào cấp phát trong vùng nhớ là đã xác định được giá trị giới hạn của nó.
 
-<id>hinh-5-2-1-su-dung-objdump-de-dich-nguoc-va-xac-dinh-gia-tri-gioi-han-trong-bo-dem</id>
+<a id="hinh-5-2-1-su-dung-objdump-de-dich-nguoc-va-xac-dinh-gia-tri-gioi-han-trong-bo-dem"></a>
 <p align="center">
 <img src="image/image8.png"/>
 </p>
