@@ -20,7 +20,7 @@
     - [4.5.2 Tìm Gadget `ret` cho stack alignment](#452-tìm-gadget-ret-cho-stack-alignment)
 - [5.Phân tích và gia công mã khai thác](#5phân-tích-và-gia-công-mã-khai-thác)
   - [5.1 Tính và phân tích stack để soạn Gadget](#51-tính-và-phân-tích-stack-để-soạn-gadget)
-  - 5.2 Gia công mã khai thác
+  - [5.2 Gia công mã khai thác](#52-gia-công-mã-khai-thác)
     - 5.2.1 Soạn biến chứa địa chỉ Gadget
     - 5.2.2 Gửi địa chỉ qua memset và padding
     - 5.2.3 Đa tiến trình với `fork()` và `execl()`
@@ -393,46 +393,47 @@ Khi đã tìm xong các địa chỉ/Gadget cần thiết, điều quan trọng 
           Địa chỉ cao
           (0xFFFFFFFF)
 
-._________________.      .__________.
-|    Gadget 13    | ---> | 0x40132e | <- Syscall
-|_________________|      |__________|
-|    Gadget 12    | ---> | BBBBBBBB | <- Padding 0x28 'B'
-|_________________|      |__________|
-|    Gadget 11    | ---> | 0x000000 | <- Tham số 0
-|_________________|      |__________|
-|    Gadget 10    | ---> | 0x4043e4 | <- POP Rdx; add rsp, 0x28; ret
-|_________________|      |__________|
-|    Gadget 9     | ---> | 0x000000 | <- Tham số 0
-|_________________|      |__________|
-|    Gadget 8     | ---> | 0x4015ae | <- POP Rsi; ret
-|_________________|      |__________|
-|    Gadget 7     | ---> | 0x406c80 | <- read write section
-|_________________|      |__________|
-|    Gadget 6     | ---> | 0x40220e | <- POP Rdi; ret
-|_________________|      |__________|
-|    Gadget 5     | ---> |   0x3b   | <- Syscall number
-|_________________|      |__________|
-|    Gadget 4     | ---> | 0x401001 | <- POP rax; ret
-|_________________|      |__________|
-|    Gadget 3     | ---> | 0x401510 | <- Gets() symbol
-|_________________|      |__________|
-|    Gadget 2     | ---> | 0x406c80 | <- read write section
-|_________________|      |__________|
-|    Gadget 1     | ---> | 0x40220e | <- POP Rdi; ret
-|-----------------|      |----------|
-| return address  | ---> | 0x401002 | <- Ret, stack alignment
-|                 |      |          |
-|-----------------|      |----------|  __
-|   saved RBP     | ---> | AAAAAAAA |    \
-|-----------------|      |----------|     \ padding
-| local variables | ---> | AAAAAAAA |     /
-|     buffer      |      | AAAAAAAA |  __/
-|-----------------|      |----------|
-|      RSP        |      |   RSP    |
+          ._________________.      .__________.
+RBP+122   |    Gadget 13    | ---> | 0x40132e | <- Syscall
+          |_________________|      |__________|
+RBP+114   |    Gadget 12    | ---> | BBBBBBBB | <- Padding 0x28 'B'
+          |_________________|      |__________|
+RBP+106   |    Gadget 11    | ---> | 0x000000 | <- Tham số 0
+          |_________________|      |__________|
+RBP+98    |    Gadget 10    | ---> | 0x4043e4 | <- POP Rdx; add rsp, 0x28; ret
+          |_________________|      |__________|
+RBP+90    |    Gadget 9     | ---> | 0x000000 | <- Tham số 0
+          |_________________|      |__________|
+RBP+82    |    Gadget 8     | ---> | 0x4015ae | <- POP Rsi; ret
+          |_________________|      |__________|
+RBP+74    |    Gadget 7     | ---> | 0x406c80 | <- read write section
+          |_________________|      |__________|
+RBP+56    |    Gadget 6     | ---> | 0x40220e | <- POP Rdi; ret
+          |_________________|      |__________|
+RBP+48    |    Gadget 5     | ---> |   0x3b   | <- Syscall number
+          |_________________|      |__________|
+RBP+40    |    Gadget 4     | ---> | 0x401001 | <- POP rax; ret
+          |_________________|      |__________|
+RBP+32    |    Gadget 3     | ---> | 0x401510 | <- Gets() symbol
+          |_________________|      |__________|
+RBP+24    |    Gadget 2     | ---> | 0x406c80 | <- read write section
+          |_________________|      |__________|
+RBP+16    |    Gadget 1     | ---> | 0x40220e | <- POP Rdi; ret
+          |-----------------|      |----------|
+RBP+8     | return address  | ---> | 0x401002 | <- Ret, stack alignment
+          |-----------------|      |----------|  __
+RBP+0     |   saved RBP     | ---> | AAAAAAAA |    \
+          |-----------------|      |----------|     \ padding
+RBP-8     | local variables | ---> | AAAAAAAA |     /
+          |     buffer      |      | AAAAAAAA |  __/
+          |-----------------|      |----------|
+          |      RSP        |      |   RSP    |
 
 
           Địa chỉ thấp
           (0x00000000)
 ```
 
-do đó, đây là sơ đồ phân tích dự đoán. Chúng tôi kỳ vọng nó sẽ hoạt động ổn định, đầu tiên làm tràn bộ đệm và ghi đè saved RBP, cung cấp cho tầng return address địa chỉ trỏ đến Gadget `ret` để làm stack alignment, khi hoạt động thì sẽ gọi tiếp `POP rdi; ret` cho việc lấy địa chỉ read write section và đưa dữ liệu của ngăn xếp kế tiếp vào RIP rồi thực thi (ở đây là `gets()` symbol). Cứ như thế dây chuyền đến syscall.
+do đó, đây là sơ đồ phân tích dự đoán. Chúng tôi kỳ vọng nó sẽ hoạt động ổn định, đầu tiên làm tràn bộ đệm và ghi đè saved RBP, cung cấp cho tầng return address địa chỉ trỏ đến Gadget `ret` để làm stack alignment, khi hoạt động thì sẽ gọi tiếp `POP rdi; ret` cho việc lấy địa chỉ read write section và đưa dữ liệu của ngăn xếp kế tiếp vào RIP rồi thực thi (ở đây là `gets()` symbol), khi đó kết quả sau công đoạn thực thi ấy có thể sẽ thành `gets(read_write_section_area);`, cũng là mình chứng cho mục đích của vùng read write section trên làm bộ đệm. Cứ như thế dây chuyền đến syscall.
+
+### 5.2 Gia công mã khai thác
