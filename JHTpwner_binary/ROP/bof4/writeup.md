@@ -540,18 +540,19 @@ với các hàm có sẵn này, có thể thiết lập một cơ chế đa ti�
 
 	if(process == 0){
 		//child
-	
-		
 		close(pipefd[1]);
 		close(pipefd_child[0]);
 
 		dup2(pipefd_child[1],1);
-		dup2(pipefd[0],0); //cái này chuyển đầu đọc sang stdin, sở dĩ dùng dup2 + pipe là cho write trực tiếp, đỡ phải nhập tay
+		dup2(pipefd[0],0); /*dup2() phát huy tác dụng, nó sẽ chuyển đầu đọc/ghi
+                            của pipe() sang stdin, như thế sẽ tự động ghi tải
+                            trọng vào trong chương trình mục tiêu.
+                           */
 
 		close(pipefd[0]);
 		close(pipefd_child[1]);
 
-		execl("./bof4","bof4",(char *)NULL);
+		execl("./bof4","bof4",(char *)NULL); //cung cấp đường dẫn của chương trình mục tiêu, ở đây là bof4
 	}else if(process < 0){
 	
 		perror("[-] Failed create a process: ");
@@ -564,11 +565,11 @@ với các hàm có sẵn này, có thể thiết lập một cơ chế đa ti�
 
 	int status;
 
-	//giao tiep 2 chieu
+	//2D communicate
 	fd_set fds;
 	char temp[1000];
 
-	if (waitpid(process, &status, 0) == -1) { // cái này đợi chương trình con, cũng khá quan trọng
+	if (waitpid(process, &status, 0) == -1) { // hàm đợi tiến trình con, rất quan trọng.
         perror("waitpid");
         return 1;
     }
@@ -576,3 +577,5 @@ với các hàm có sẵn này, có thể thiết lập một cơ chế đa ti�
 	printf("[*] Send %d into the program\n", offset);
 	printf("[*] Process was created has PID: %d\n",process);
 ```
+
+từ đoạn lập trình trên, chúng tôi sẽ phân tích rõ các giai đoạn tạo tiến trình trong mã, cách cơ chế hai chiều hoạt động và giải mã thật kỹ việc đóng các ống truyền `pipe()`, vì những đoạn này rất dễ nhầm lẫn và khó hiểu.
