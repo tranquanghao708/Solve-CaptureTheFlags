@@ -22,8 +22,8 @@
   - [5.1 Tính và phân tích stack để soạn Gadget](#51-tính-và-phân-tích-stack-để-soạn-gadget)
   - [5.2 Gia công mã khai thác](#52-gia-công-mã-khai-thác)
     - [5.2.1 Soạn biến chứa địa chỉ Gadget](#521-soạn-biến-chứa-địa-chỉ-gadget)
-    - [5.2.2 Gửi địa chỉ qua `memcpy()`, `memset()` và padding vào bộ đệm](#522-gửi-địa-chỉ-qua-memcpy-memset-và-padding-vao-bo-dem)
-    - 5.2.3 Đa tiến trình với `fork()` và `execl()`
+    - [5.2.2 Gửi địa chỉ qua `memcpy()`, `memset()` và padding vào bộ đệm](#522-gửi-địa-chỉ-qua-memcpy-memset-và-padding-vào-bộ-đệm)
+    - [5.2.3 Đa tiến trình với `fork()` và `execl()`](#523-đa-tiến-trình-với-fork-và-execl)
     - 5.2.4 C2 điều khiển shell với 2D communicate
 - 6.Khai thác và kết quả
   - 6.1 Chạy mã khai thác và cấu hình
@@ -513,3 +513,7 @@ Tiếp nối quy trình ở mục vừa rồi, phần này sẽ gửi dữ liệ
 	memcpy(buf+offset, &system_call, 8); // gọi shell
 	offset += 8;
 ```
+
+từ đoạn lập trình trên, chúng tôi sẽ phân tích lại các dòng lệnh để khởi tạo chuỗi khai thác vào trong bộ đệm. Trước hết, nó sẽ khởi tạo một padding để làm tràn vùng nhớ đệm và tiếp tục lan sang đến return address, xong đó là sẽ thực hiện gán địa chỉ của Gadget `ret` cho mục đích căn chỉnh ngăn xếp. Kế tiếp, là một chuỗi điều khiển lần lượt thiết lập các cơ chế nhận đầu vào cho đến thực thi những gì mà nó lãnh được. Do đó, mô hình dự đoán mà chúng tôi vẽ nên tại mục [5.1](#51-tính-và-phân-tích-stack-để-soạn-gadget) là hoàn toàn có cơ sở. Vì vậy, phần này đã xem như hoàn tất, tiếp theo chúng tôi sẽ thiết lập một cơ chế tự động hóa cũng như làm phần quan trọng nhất của bảng điều khiển tại mục `5.2.3` để đóng góp cho việc thực hiện mục đích.
+
+#### 5.2.3 Đa tiến trình với `fork()` và `execl()`
