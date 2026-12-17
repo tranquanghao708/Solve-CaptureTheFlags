@@ -254,9 +254,9 @@ Kế tiếp, chúng tôi tiến hành kiểm tra các cơ chế bảo vệ với
 </p>
 
 như thế, kết quả cho thấy chương trình :
-- `NO-PIE`: điều này khiến cấu trúc nhị phân vốn có từ khi biên dịch của nó không thể bị can thiệp bởi cơ chế như ASLR, các địa chỉ của nó luôn cố định cho mỗi lần chạy. Tuy nhiên, điều đó không vô hiệu hóa ASLR trên toàn bộ tiến trình, các vùng như shared libraries, stack Heap, memory mapping. Vẫn có thể được ASLR ngẫu nhiên hóa.
-- `NX enabled`: không cho thực thi trên ngăn xếp.
-- `Canary found`: đây là điều đáng để ý nhất, nhìn vào cứ ngỡ là không thi hành khai thác được lỗi tràn bộ đệm, nhưng hãy nhìn lại hình ảnh debug của ghidra ta thấy hoàn toàn không có câu điều kiện nào liên quan tới cơ chế này.
++ `NO-PIE`: điều này khiến cấu trúc nhị phân vốn có từ khi biên dịch của nó không thể bị can thiệp bởi cơ chế như ASLR, các địa chỉ của nó luôn cố định cho mỗi lần chạy. Tuy nhiên, điều đó không vô hiệu hóa ASLR trên toàn bộ tiến trình, các vùng như shared libraries, stack Heap, memory mapping. Vẫn có thể được ASLR ngẫu nhiên hóa.
++ `NX enabled`: không cho thực thi trên ngăn xếp.
++ `Canary found`: đây là điều đáng để ý nhất, nhìn vào cứ ngỡ là không thi hành khai thác được lỗi tràn bộ đệm, nhưng hãy nhìn lại hình ảnh debug của ghidra ta thấy hoàn toàn không có câu điều kiện nào liên quan tới cơ chế này.
 
 **Từ kết luận trên, chúng tôi rút ra một lưu ý:** `checksec` báo "Canary Found" không có nghĩa là tất cả các hàm trong binary đều được bảo vệ bằng stack canary, nó cho biết binary có dấu hiệu sử dụng cơ chế stack protector. Nhưng riêng thông tin đó chưa đủ kết luận là cái ta nhắm tới được bảo vệ, vậy nên `main()` không có cơ chế này, tuy nhiên `printf()` lại tồn tại nó:
 
@@ -357,8 +357,8 @@ Vì phần này cần giải thích kỹ, nếu không sẽ khó hiểu tại sa
 - **Ví dụ minh họa:** trạng thái trước `call` có địa chỉ `0x1000` và nó chia hết cho 16, nhưng sau khi `call` đẩy return address thì lại giảm xuống còn `0x0ff8` lúc này `RSP mod 16 = 8`.
 
 Lý do khiến địa chỉ giảm xuống trong phần minh họa, khá đơn giản vì thanh ghi RSP luôn trỏ đến đỉnh của ngăn xếp, nó luôn đi theo hướng (cao -> thấp) nên việc gọi `call` tương ứng `0x1000 - 8 = 0x0ff8` là điều rất dễ hiểu. Còn biểu thức `RSP mod 16 = 8`, biểu thị trạng thái căn chỉnh stack tại một thời điểm nhất định trong quy ước gọi hàm System V AMD64 ABI. Chúng tôi sẽ giải thích biểu thức này thật kỹ, vì nó liên quan mật thiết đến câu trả lời "vì sao lại căn chỉnh ngăn xếp khi khai thác bài nhị phân này?". Đầu tiên, nó không chỉ là phép chia lấy dư, mà còn có hai trạng thái rất quan trọng, trong đó:
-- **Kết quả là 0**: đây là trạng thái thứ nhất, cũng là quy ước thông thường của System V AMD64 ABI ngay trước khi thực hiện lệnh `call`. Khi nó gọi một hàm gì đó, ngay tại trước khi hoàn tất quá trình ấy, địa chỉ của thanh ghi RSP sẽ chia hết cho 16 mà không dư gì. Đại diện cho địa chỉ hiện đang được căn chỉnh hoàn toàn tương ứng với RSP đang nằm đúng tại một ranh giới chia hết cho 16 byte.
-- **Kết quả là 8**: đây là trạng thái thứ hai, khi bắt đầu thực thi một hàm sau khi đã được gọi bởi lệnh `call`. Địa chỉ của RSP phải dư 8 khi chia cho 16 `RSP mod 16 = 8`, kết quả này đại diện cho vị trí lệch 8byte tương ứng với RSP đang nằm ở vị trí lệch 8 byte so với ranh giới 16 byte.
++ **Kết quả là 0**: đây là trạng thái thứ nhất, cũng là quy ước thông thường của System V AMD64 ABI ngay trước khi thực hiện lệnh `call`. Khi nó gọi một hàm gì đó, ngay tại trước khi hoàn tất quá trình ấy, địa chỉ của thanh ghi RSP sẽ chia hết cho 16 mà không dư gì. Đại diện cho địa chỉ hiện đang được căn chỉnh hoàn toàn tương ứng với RSP đang nằm đúng tại một ranh giới chia hết cho 16 byte.
++ **Kết quả là 8**: đây là trạng thái thứ hai, khi bắt đầu thực thi một hàm sau khi đã được gọi bởi lệnh `call`. Địa chỉ của RSP phải dư 8 khi chia cho 16 `RSP mod 16 = 8`, kết quả này đại diện cho vị trí lệch 8byte tương ứng với RSP đang nằm ở vị trí lệch 8 byte so với ranh giới 16 byte.
 
 Tiếp theo, cần phải hiểu tại sao ABI lại cho hai trạng thái và ý nghĩa như thế cũng như sau khi thực thi lệnh `call` địa chỉ RSP phải dư 8. Vì trước khi hoặc sắp chạy lệnh `call`, địa chỉ lúc đó là giá trị căn chỉnh hoàn toàn (chia hết cho 16 - không dư), nhưng sau khi thực thi nó, lệnh sẽ tự động giảm RSP đi 8, vì vậy giá trị của thanh ghi ấy sau khi giảm sẽ dư 8 khi thực hiện lại biểu thức chia trên, cũng đồng nghĩa là sự khởi chạy và bắt đầu của hàm được gọi. Điều này tuân thủ ABI và giúp các lệnh hợp ngữ - mã máy sâu bên trong hệ thống sẽ hoạt động đúng/ổn định.
 
@@ -521,11 +521,11 @@ Vì vậy, phần này đã xem như hoàn tất, tiếp theo chúng tôi sẽ t
 #### 5.2.3 Đa tiến trình và 2D communicate với `fork()` và `execl()`
 
 Nối tiếp mục trước, phần này chúng tôi sẽ thiết lập cơ chế tự gọi chương trình mục tiêu bằng cách tạo một tiến trình con để truyền dữ liệu vào, mục đích của chúng là sự tiện lợi cũng như có thể gửi và nhận dữ liệu, vì thế chúng rất quan trọng cho đoạn khai thác. Để làm được điều đó, chúng tôi sẽ dùng bốn cơ chế API của thư viện có sẵn trong Linux chẳng hạn như `dup2()`, `pipe()`, `fork()`, `execl()`. Trong đó:
-- `fork()`: là một API dùng để tạo một tiến trình con trong chương trình chính gọi là tiến trình cha.
-- `pipe()`: là một ống dẫn một chiều, dùng để dẫn các dữ liệu truyền sang giữa hai tiến trình cha và con. Chúng đi kèm với mã số file descriptor (fd) riêng để định danh.
-- `dup2()`: là một bộ chuyển đầu đọc/ghi giữa chương trình cha với con, chúng đi kèm với `pipe()` để tác động đến mã số file descriptor (fd).
-- `execl()`: là một API có chức năng ghi đè địa chỉ hiện tại và ánh xạ đến chương trình mục tiêu. Khi chạy thành công, toàn bộ vùng nhớ được cấp phát/kế thừa hay những điều liên quan đều bị đổi mới, trừ mã định danh tiến trình (PID).
-- `waitpid()`: là một hàm đợi tiến trình con, rất quan trọng khi thực hiện việc này. Vì để khởi tạo được một tiến trình con như thế, cần phải mất một khoảng thời gian, trong khi cha lại là chương trình chính nên nó vốn đã có sẵn tại kịch bản khai thác.
++ `fork()`: là một API dùng để tạo một tiến trình con trong chương trình chính gọi là tiến trình cha.
++ `pipe()`: là một ống dẫn một chiều, dùng để dẫn các dữ liệu truyền sang giữa hai tiến trình cha và con. Chúng đi kèm với mã số file descriptor (fd) riêng để định danh.
++ `dup2()`: là một bộ chuyển đầu đọc/ghi giữa chương trình cha với con, chúng đi kèm với `pipe()` để tác động đến mã số file descriptor (fd).
++ `execl()`: là một API có chức năng ghi đè địa chỉ hiện tại và ánh xạ đến chương trình mục tiêu. Khi chạy thành công, toàn bộ vùng nhớ được cấp phát/kế thừa hay những điều liên quan đều bị đổi mới, trừ mã định danh tiến trình (PID).
++ `waitpid()`: là một hàm đợi tiến trình con, rất quan trọng khi thực hiện việc này. Vì để khởi tạo được một tiến trình con như thế, cần phải mất một khoảng thời gian, trong khi cha lại là chương trình chính nên nó vốn đã có sẵn tại kịch bản khai thác.
 
 với các hàm có sẵn này, có thể thiết lập một cơ chế đa tiến trình với mục đích vừa có thể tự động hóa lời gọi thực thi chương trình mục tiêu lẫn cung cấp sẵn chuỗi tải trọng trong bộ đệm vào nó, hơn nữa lại còn có thể thiết lập hai chiều đọc/ghi để giao tiếp giữa tiến trình cha/con, rất quan trọng cho bảng điều khiển sau này. Dựa vào đó, chúng tôi sẽ triển khai:
 
@@ -582,7 +582,7 @@ từ đooạn trên, chúng tôi sẽ phân tích rõ các giai đoạn tạo ti
 
 Sau khi thông qua quá trình khởi tạo, chúng tôi đến với giai đoạn nạp chương trình mục tiêu (`execve()`), khi đó tiến trình con sẽ được nạp mã lệnh, dữ liệu và stack của file thực thi mới, ghi đè không gian địa chỉ cũ nhưng giữ nguyên PID sau khi hàm được thực thi. Kế tiếp, chính là vào hàng đợi lập lịch, tiến trình chuyển sang trạng thái sẵn sàng/có thể chạy (`R`) để chờ bộ lập lịch CPU cấp phát lõi, khi đó nó có thể luân phiên thực thi trên CPU hoặc ngủ chờ I/O, tín hiệu, bộ hẹn giờ.
 
-Cuối cùng, khi xong việc, tiến trình giải phóng tài nguyên và để lại mã thoát, cha gọi `wait()`/`waitpid()` để thu hồi. Nếu cha chưa thu hồi sẽ thành zombie, còn nếu cha chết trước thì con thành orphan và được tiến trình gốc (PID 1) nhận nuôi. Đó là lý do chung tôi đề cập tầm quan trọng vủa `waitpid()` khi khởi tạo tiến trình mới.
+Cuối cùng, khi xong việc, tiến trình giải phóng tài nguyên và để lại mã thoát, cha gọi `wait()`/`waitpid()` để thu hồi. Nếu cha chưa thu hồi sẽ thành zombie, còn nếu cha chết trước thì con thành orphan và được tiến trình gốc (PID 1) nhận nuôi. Đó là lý do chúng tôi đề cập tầm quan trọng vủa `waitpid()` khi khởi tạo tiến trình mới.
 
 Tiếp theo, về cách cơ chế hai chiều hoạt động. Đây là phần giúp việc khởi tạo đa tiến trình thực sự có ích, đầu tiên bắt buộc phải khởi tạo `pipefd_in` và `pipefd_out` trong đó:
 - `pipefd_in`: đảm nhiệm việc đọc tài nguyên ra khỏi ống truyền sau khi tiến trình cha ghi vào.
@@ -596,8 +596,8 @@ close(pipefd_out[0]); //đóng đầu đọc, đầu ghi vẫn được bật.
 ```
 
 tương tự với tiến trình cha, chúng tôi sẽ bật đầu theo chiều ngược lại, nghĩa là `pipefd_in` sẽ được bật đầu ghi tương tự với `pipefd_out` cho đầu đọc, vẫn phải đóng hai đầu kia. Lý do là vì cả tiến trình cha và con đều phải đóng đầu đọc (hoặc đầu ghi) không dùng tới vì sau `fork()`, mỗi bên có bản sao file descriptor trỏ chung vào cùng một `struct file` trong kernel - đóng ở con không tự động đóng ở cha. Với IPC hai chiều bằng hai `pipe()` (ví dụ `pipefd_in` cho cha đến con và `pipefd_out` cho con đến cha), việc đóng đúng đầu ở từng phía giải quyết 3 chuyện thực tế sau:
-- Tránh treo vô hạn ở `read()` (EOF): `read()` chỉ báo EOF khi mọi đầu ghi của pipe đó đã đóng. Nếu cha quên đóng `pipefd_out[1]` (hoặc con quên đóng `pipefd_in[1]`), phía kia đọc xong vẫn sẽ nằm chờ mãi.
-- Phát hiện bên kia đã tắt (SIGPIPE / EPIPE): `write()` chỉ nhận biết không còn reader khi mọi đầu đọc của pipe đó đã đóng. Giữ thừa đầu đọc làm pipe trông như vẫn còn người nghe.
-- Giữ đúng chiều truyền và tiết kiệm FD: Đóng `pipefd_in[0]` ở cha và `pipefd_out[0]` ở con (cùng các đầu ghi ngược chiều) ép mỗi pipe thành một chiều rõ ràng và tránh rò rỉ tài nguyên.
++ **Tránh treo vô hạn ở `read()` (EOF):** `read()` chỉ báo EOF khi mọi đầu ghi của pipe đó đã đóng. Nếu cha quên đóng `pipefd_out[1]` (hoặc con quên đóng `pipefd_in[1]`), phía kia đọc xong vẫn sẽ nằm chờ mãi.
++ **Phát hiện bên kia đã tắt (SIGPIPE / EPIPE):** `write()` chỉ nhận biết không còn reader khi mọi đầu đọc của pipe đó đã đóng. Giữ thừa đầu đọc làm pipe trông như vẫn còn người nghe.
++ **Giữ đúng chiều truyền và tiết kiệm FD:** Đóng `pipefd_in[0]` ở cha và `pipefd_out[0]` ở con (cùng các đầu ghi ngược chiều) ép mỗi pipe thành một chiều rõ ràng và tránh rò rỉ tài nguyên.
 
 Do đó, việc đóng tại tiến trình con, không có nghĩa cha sẽ tự động đóng. Có thể hiểu đơn giản, cho một ống hai đầu đọc và ghi, bên này làm việc với đầu đọc sẽ mở, còn nếu đã hoàn tất quá trình thì tắt, tương tự với bên kia.
