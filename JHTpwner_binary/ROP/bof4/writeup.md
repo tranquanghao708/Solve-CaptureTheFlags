@@ -565,10 +565,6 @@ với các hàm có sẵn này, có thể thiết lập một cơ chế đa ti�
 
 	int status;
 
-	//2D communicate
-	fd_set fds;
-	char temp[1000];
-
 	if (waitpid(process, &status, 0) == -1) { // hàm đợi tiến trình con, rất quan trọng.
         perror("waitpid");
         return 1;
@@ -606,7 +602,38 @@ Do đó, việc đóng tại tiến trình con, không có nghĩa cha sẽ tự 
 
 Nối tiếp mục trước, phần này cho việc xây dựng một bảng điều khiển giao tiếp giữ hai tiến trình, nó quan trọng vì khi giả sử chúng tôi khai thác thành công chương trình mục tiêu, một câu hỏi đặt ra là "điều gì giúp liên lạc được khi đã vào `/bin/sh`?". Do đó, có một bảng điều khiển khi thực hiện bài này là điều vô cùng quan trọng và cần thiết, để làm được điều đó trước hết chúng tôi cần phải hiểu rõ các API và nguyên liệu có sẵn trong hệ thống chẳng hạn như các hàm thuộc nhóm `FD`, `select()`. Trong đó:
 - Các hàm thuộc nhóm `FD` bao gồm:
-  + `FD_ZERO()`:
-  + `FD_SET()`:
-  + `FD_ISSET()`:
-- `select()`:
+  + `FD_ZERO()`: xóa toàn bộ FD khỏi tập hợp.
+  + `FD_SET()`: thêm một file descriptor vào tập hợp.
+  + `FD_ISSET()`: kiểm tra một file descriptor có đang được đánh dấu trong tập hợp không.
+- `select()`: được sử dụng để kiểm tra FD nào được báo là sẵn sàng I/O.
+
+các hàm thuộc nhóm `FD` luôn làm việc với một biến được khai báo qua `fd_set`, đây là một kiểu dữ liệu dùng để lưu trữ một tập hợp các file descriptor mà chương trình muốn theo dõi. Các hàm lệnh có sẵn này sẽ khá hữu ích cho việc làm một bảng điều khiển đơn giản, chúng tôi triển khai:
+
+```c
+
+fd_set fds;
+char temp[1000];
+
+while(1){
+	FD_ZERO(&fds);
+	FD_SET(0,&fds);
+	FD_SET(pipefd_child[0],&fds);
+
+	if(select(pipefd_child[0] + 1, &fds, NULL, NULL, NULL) < 0) break;
+	
+	if(FD_ISSET(0,&fds)){
+		int n = read(0,temp,sizeof(temp));
+		if(n <= 0) break;
+		write(pipefd[1],temp,n);
+	}
+
+	if(FD_ISSET(pipefd_child[0], &fds)){
+		int n = read(pipefd_child[0],temp,sizeof(temp));
+		if(n <= 0) break;
+		write(0,temp,n);
+	}
+} 
+
+	close(pipefd[1]);
+	close(pipefd_child[1]);
+```
