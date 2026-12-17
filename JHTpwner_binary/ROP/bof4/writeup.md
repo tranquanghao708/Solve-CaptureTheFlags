@@ -24,7 +24,7 @@
     - [5.2.1 Soạn biến chứa địa chỉ Gadget](#521-soạn-biến-chứa-địa-chỉ-gadget)
     - [5.2.2 Gửi địa chỉ qua `memcpy()`, `memset()` và padding vào bộ đệm](#522-gửi-địa-chỉ-qua-memcpy-memset-và-padding-vào-bộ-đệm)
     - [5.2.3 Đa tiến trình và 2D communicate với `fork()` và `execl()`](#523-đa-tiến-trình-với-và-2d-communicate-fork-và-execl)
-    - 5.2.4 C2 điều khiển shell với 
+    - 5.2.4 C2 giao tiếp với chương tình mục tiêu
 - 6.Khai thác và kết quả
   - 6.1 Chạy mã khai thác và cấu hình
   - 6.2 Kết quả
@@ -578,4 +578,10 @@ với các hàm có sẵn này, có thể thiết lập một cơ chế đa ti�
 	printf("[*] Process was created has PID: %d\n",process);
 ```
 
-từ đoạn lập trình trên, chúng tôi sẽ phân tích rõ các giai đoạn tạo tiến trình trong mã, cách cơ chế hai chiều hoạt động và giải mã thật kỹ việc đóng các ống truyền `pipe()`, vì những đoạn này rất dễ nhầm lẫn và khó hiểu.
+từ đooạn trên, chúng tôi sẽ phân tích rõ các giai đoạn tạo tiến trình trong mã, cách cơ chế hai chiều hoạt động và giải mã thật kỹ việc đóng các ống truyền `pipe()`, vì những đoạn này rất dễ nhầm lẫn và khó hiểu. Đầu tiên về giai đoạn tạo tiến trình trong mã, khi đã thực thi hàm lệnh khởi tạo, kernel tạo bản sao của tiến trình cha, cấp PID mới, gán PPID trỏ về cha và khởi tạo cấu trúc quản lý `task_struct`. Nhờ cơ chế copy-on-write, bộ nhớ chỉ thực sự tách khi một bên ghi đè.
+
+Sau khi thông qua quá trình khởi tạo, chúng tôi đến với giai đoạn nạp chương trình mục tiêu (`execve()`), khi đó tiến trình con sẽ được nạp mã lệnh, dữ liệu và stack của file thực thi mới, ghi đè không gian địa chỉ cũ nhưng giữ nguyên PID sau khi hàm được thực thi. Kế tiếp, chính là vào hàng đợi lập lịch, tiến trình chuyển sang trạng thái sẵn sàng/có thể chạy (`R`) để chờ bộ lập lịch CPU cấp phát lõi, khi đó nó có thể luân phiên thực thi trên CPU hoặc ngủ chờ I/O, tín hiệu, bộ hẹn giờ.
+
+Cuối cùng, khi xong việc, tiến trình giải phóng tài nguyên và để lại mã thoát, cha gọi `wait()`/`waitpid()` để thu hồi. Nếu cha chưa thu hồi sẽ thành zombie, còn nếu cha chết trước thì con thành orphan và được tiến trình gốc (PID 1) nhận nuôi. Đó là lý do chung tôi đề cập tầm quan trọng vủa `waitpid()` khi khởi tạo tiến trình mới.
+
+Tiếp theo, về cách cơ chế hai chiều hoạt động.
