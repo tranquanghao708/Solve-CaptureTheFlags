@@ -588,9 +588,11 @@ Tiếp theo, về cách cơ chế hai chiều hoạt động. Đây là phần g
 - `pipefd_in`: đảm nhiệm việc đọc tài nguyên ra khỏi ống truyền sau khi tiến trình cha ghi vào.
 - `pipefd_out`: đảm nhiệm việc ghi tài nguyên từ chương trình mục tiêu ra thông qua ống truyền tiếp theo.
 
-Như thế, sau khi khởi tạo hai biến trên, cần phải được cấp phát bảng mã định danh thuộc file descriptor (fd) với hàm `pipe()`, khi đã ổn định các phần trên, chúng tôi tiến hành đóng và mở các đầu đọc/ghi trong tiến trình sử dụng hai ống truyền phù hợp theo ý tưởng được sắp đặt, đầu tiến với tiến trình con, nó sẽ nhận dữ liệu tải trọng để khai thác lỗ hổng nhị phân và gửi dữ liệu qua lại giữa chương trình mục tiêu lẫn bảng điều khiển nên sẽ đóng đầu ghi của `pipefd_in` và bật nó trong `pipefd_out`, ngược lại bật đầu đọc của `pipefd_in` và tắt trong `pipefd_out`:
+Như thế, sau khi khởi tạo hai biến trên, cần phải được cấp phát bảng mã định danh thuộc file descriptor (fd) với hàm `pipe()`, khi đã ổn định các phần trên, chúng tôi tiến hành đóng và mở các đầu đọc/ghi trong tiến trình sử dụng hai ống truyền phù hợp theo ý tưởng được sắp đặt. Đầu tiên với tiến trình con, nó sẽ nhận dữ liệu tải trọng để khai thác lỗ hổng nhị phân và gửi dữ liệu qua lại giữa chương trình mục tiêu lẫn bảng điều khiển nên sẽ đóng đầu ghi của `pipefd_in` và bật nó trong `pipefd_out`, ngược lại bật đầu đọc của `pipefd_in` và tắt trong `pipefd_out`:
 
-```
+```c
 close(pipefd_in[1]); //đóng đầu ghi, đầu đọc vẫn được bật.
 close(pipefd_out[0]); //đóng đầu đọc, đầu ghi vẫn được bật.
 ```
+
+tương tự với tiến trình cha, chúng tôi sẽ bật đầu theo chiều ngược lại, nghĩa là `pipefd_in` sẽ được bật đầu ghi tương tự với `pipefd_out` cho đầu đọc, vẫn phải đóng hai đầu kia. Lý do là vì
