@@ -23,7 +23,7 @@
   - [5.2 Gia công mã khai thác](#52-gia-công-mã-khai-thác)
     - [5.2.1 Soạn biến chứa địa chỉ Gadget](#521-soạn-biến-chứa-địa-chỉ-gadget)
     - [5.2.2 Gửi địa chỉ qua `memcpy()`, `memset()` và padding vào bộ đệm](#522-gửi-địa-chỉ-qua-memcpy-memset-và-padding-vào-bộ-đệm)
-    - [5.2.3 Đa tiến trình và 2D communicate với `fork()` và `execl()`](#523-đa-tiến-trình-với-và-2d-communicate-fork-và-execl)
+    - [5.2.3 Đa tiến trình và 2D communicate với `fork()` và `execl()`](#523-đa-tiến-trình-và-2d-communicate-với-fork-và-execl)
     - 5.2.4 C2 giao tiếp với chương tình mục tiêu
 - 6.Khai thác và kết quả
   - 6.1 Chạy mã khai thác và cấu hình
@@ -530,27 +530,27 @@ Nối tiếp mục trước, phần này chúng tôi sẽ thiết lập cơ ch�
 với các hàm có sẵn này, có thể thiết lập một cơ chế đa tiến trình với mục đích vừa có thể tự động hóa lời gọi thực thi chương trình mục tiêu lẫn cung cấp sẵn chuỗi tải trọng trong bộ đệm vào nó, hơn nữa lại còn có thể thiết lập hai chiều đọc/ghi để giao tiếp giữa tiến trình cha/con, rất quan trọng cho bảng điều khiển sau này. Dựa vào đó, chúng tôi sẽ triển khai:
 
 ```c
-	int pipefd[2]; //communicate 2D
-	int pipefd_child[2];
+	int pipefd_in[2]; //communicate 2D
+	int pipefd_out[2];
 
-	pipe(pipefd);
-	pipe(pipefd_child);
+	pipe(pipefd_in);
+	pipe(pipefd_out);
 
 	pid_t process = fork();
 
 	if(process == 0){
 		//child
-		close(pipefd[1]);
-		close(pipefd_child[0]);
+		close(pipefd_in[1]);
+		close(pipefd_out[0]);
 
-		dup2(pipefd_child[1],1);
-		dup2(pipefd[0],0); /*dup2() phát huy tác dụng, nó sẽ chuyển đầu đọc/ghi
+		dup2(pipefd_out[1],1);
+		dup2(pipefd_in[0],0); /*dup2() phát huy tác dụng, nó sẽ chuyển đầu đọc/ghi
                             của pipe() sang stdin, như thế sẽ tự động ghi tải
                             trọng vào trong chương trình mục tiêu.
                            */
 
-		close(pipefd[0]);
-		close(pipefd_child[1]);
+		close(pipefd_in[0]);
+		close(pipefd_out[1]);
 
 		execl("./bof4","bof4",(char *)NULL); //cung cấp đường dẫn của chương trình mục tiêu, ở đây là bof4
 	}else if(process < 0){
@@ -559,9 +559,9 @@ với các hàm có sẵn này, có thể thiết lập một cơ chế đa ti�
 		return -1;
 	}
 
-	close(pipefd[0]);
-	write(pipefd[1],buf,offset);
-	write(pipefd[1], "\n", 1);
+	close(pipefd_in[0]);
+	write(pipefd_in[1],buf,offset);
+	write(pipefd_in[1], "\n", 1);
 
 	int status;
 
@@ -584,4 +584,13 @@ Sau khi thông qua quá trình khởi tạo, chúng tôi đến với giai đo�
 
 Cuối cùng, khi xong việc, tiến trình giải phóng tài nguyên và để lại mã thoát, cha gọi `wait()`/`waitpid()` để thu hồi. Nếu cha chưa thu hồi sẽ thành zombie, còn nếu cha chết trước thì con thành orphan và được tiến trình gốc (PID 1) nhận nuôi. Đó là lý do chung tôi đề cập tầm quan trọng vủa `waitpid()` khi khởi tạo tiến trình mới.
 
-Tiếp theo, về cách cơ chế hai chiều hoạt động.
+Tiếp theo, về cách cơ chế hai chiều hoạt động. Đây là phần giúp việc khởi tạo đa tiến trình thực sự có ích, đầu tiên bắt buộc phải khởi tạo `pipefd_in` và `pipefd_out` trong đó:
+- `pipefd_in`: đảm nhiệm việc đọc tài nguyên ra khỏi ống truyền sau khi tiến trình cha ghi vào.
+- `pipefd_out`: đảm nhiệm việc ghi tài nguyên từ chương trình mục tiêu ra thông qua ống truyền tiếp theo.
+
+Như thế, sau khi khởi tạo hai biến trên, cần phải được cấp phát bảng mã định danh thuộc file descriptor (fd) với hàm `pipe()`, khi đã ổn định các phần trên, chúng tôi tiến hành đóng và mở các đầu đọc/ghi trong tiến trình sử dụng hai ống truyền phù hợp theo ý tưởng được sắp đặt, đầu tiến với tiến trình con, nó sẽ nhận dữ liệu tải trọng để khai thác lỗ hổng nhị phân và gửi dữ liệu qua lại giữa chương trình mục tiêu lẫn bảng điều khiển nên sẽ đóng đầu ghi của `pipefd_in` và bật nó trong `pipefd_out`, ngược lại bật đầu đọc của `pipefd_in` và tắt trong `pipefd_out`:
+
+```
+close(pipefd_in[1]); //đóng đầu ghi, đầu đọc vẫn được bật.
+close(pipefd_out[0]); //đóng đầu đọc, đầu ghi vẫn được bật.
+```
