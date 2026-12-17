@@ -24,7 +24,7 @@
     - [5.2.1 Soạn biến chứa địa chỉ Gadget](#521-soạn-biến-chứa-địa-chỉ-gadget)
     - [5.2.2 Gửi địa chỉ qua `memcpy()`, `memset()` và padding vào bộ đệm](#522-gửi-địa-chỉ-qua-memcpy-memset-và-padding-vào-bộ-đệm)
     - [5.2.3 Đa tiến trình và 2D communicate với `fork()` và `execl()`](#523-đa-tiến-trình-và-2d-communicate-với-fork-và-execl)
-    - 5.2.4 C2 giao tiếp với chương tình mục tiêu
+    - [5.2.4 C2 giao tiếp với chương trình mục tiêu](#524-c2-giao-tiếp-với-chương-trình-mục-tiêu)
 - 6.Khai thác và kết quả
   - 6.1 Chạy mã khai thác và cấu hình
   - 6.2 Kết quả
@@ -60,7 +60,7 @@ Bản báo cáo này ghi lại những thông tin, lời giải, cơ chế liên
 | Kernel |	`Linux version 7.3.6-arch1-1 (linux@archlinux) (gcc (GCC) 16.2.1 20260810, GNU ld (GNU Binutils) 2.47) #1 SMP PREEMPT_DYNAMIC Tue, 24 Nov 2026 04:08:01 +0000` |
 | Compiler | Không xác định |
 | Binary format	| `ELF64` |
-| Debugger | `GNU gdb (GDB) 18.1` |
+| Debugger | `GNU gdb (GDB) 18.1` và `Pwndbg: 2026.02.18 build: 80b8096ee (Linux), Python: 3.14.10 (main, Nov 4 2026, 18:21:50) [GCC 16.2.1 20260810]` |
 | Disassembler | `Ghidra version 12.2, java version 27.0.1.1` |
 | Security analysis	| `checksec version 3.2.0 (Built on 2026-06-21T19:27:36Z from Git SHA c8afc72)` |
 | Target binary	| `bof4` |
@@ -595,9 +595,18 @@ close(pipefd_in[1]); //đóng đầu ghi, đầu đọc vẫn được bật.
 close(pipefd_out[0]); //đóng đầu đọc, đầu ghi vẫn được bật.
 ```
 
-tương tự với tiến trình cha, chúng tôi sẽ bật đầu theo chiều ngược lại, nghĩa là `pipefd_in` sẽ được bật đầu ghi tương tự với `pipefd_out` cho đầu đọc, vẫn phải đóng hai đầu kia. Lý do là vì cả tiến trình cha và con đều phải đóng đầu đọc (hoặc đầu ghi) không dùng tới vì sau `fork()`, mỗi bên có bản sao file descriptor trỏ chung vào cùng một `struct file` trong kernel - đóng ở con không tự động đóng ở cha. Với IPC hai chiều bằng hai `pipe()` (ví dụ `pipefd_in` cho cha đến con và `pipefd_out` cho con đến cha), việc đóng đúng đầu ở từng phía giải quyết 3 chuyện thực tế sau:
+tương tự với tiến trình cha, chúng tôi sẽ bật đầu đọc/ghi theo chiều ngược lại, nghĩa là `pipefd_in` sẽ được bật đầu ghi tương tự với `pipefd_out` cho đầu đọc, vẫn phải đóng hai đầu kia. Lý do là vì cả tiến trình cha và con đều phải đóng đầu đọc (hoặc đầu ghi) không dùng tới vì sau `fork()`, mỗi bên có bản sao file descriptor trỏ chung vào cùng một `struct file` trong kernel - đóng ở con không tự động đóng ở cha. Với IPC hai chiều bằng hai `pipe()` (ví dụ `pipefd_in` cho cha đến con và `pipefd_out` cho con đến cha), việc đóng đúng đầu ở từng phía giải quyết 3 chuyện thực tế sau:
 + **Tránh treo vô hạn ở `read()` (EOF):** `read()` chỉ báo EOF khi mọi đầu ghi của pipe đó đã đóng. Nếu cha quên đóng `pipefd_out[1]` (hoặc con quên đóng `pipefd_in[1]`), phía kia đọc xong vẫn sẽ nằm chờ mãi.
 + **Phát hiện bên kia đã tắt (SIGPIPE / EPIPE):** `write()` chỉ nhận biết không còn reader khi mọi đầu đọc của pipe đó đã đóng. Giữ thừa đầu đọc làm pipe trông như vẫn còn người nghe.
 + **Giữ đúng chiều truyền và tiết kiệm FD:** Đóng `pipefd_in[0]` ở cha và `pipefd_out[0]` ở con (cùng các đầu ghi ngược chiều) ép mỗi pipe thành một chiều rõ ràng và tránh rò rỉ tài nguyên.
 
-Do đó, việc đóng tại tiến trình con, không có nghĩa cha sẽ tự động đóng. Có thể hiểu đơn giản, cho một ống hai đầu đọc và ghi, bên này làm việc với đầu đọc sẽ mở, còn nếu đã hoàn tất quá trình thì tắt, tương tự với bên kia.
+Do đó, việc đóng tại tiến trình con, không có nghĩa cha sẽ tự động đóng. Có thể hiểu đơn giản, cho một ống hai đầu đọc và ghi, bên này làm việc với đầu đọc sẽ mở, còn nếu đã hoàn tất quá trình thì tắt, tương tự với bên kia. Vì vậy, phần này đã hoàn tất, đã thiết lập tính năng đa tiến trình và giao tiếp hai chiều, tuy nhiên vẫn cần thiết một môi trường tương tác giữa hai tiến trình gọi là C2 (bảng điều khiển) tại mục `5.2.4`.
+
+#### 5.2.4 C2 giao tiếp với chương trình mục tiêu
+
+Nối tiếp mục trước, phần này cho việc xây dựng một bảng điều khiển giao tiếp giữ hai tiến trình, nó quan trọng vì khi giả sử chúng tôi khai thác thành công chương trình mục tiêu, một câu hỏi đặt ra là "điều gì giúp liên lạc được khi đã vào `/bin/sh`?". Do đó, có một bảng điều khiển khi thực hiện bài này là điều vô cùng quan trọng và cần thiết, để làm được điều đó trước hết chúng tôi cần phải hiểu rõ các API và nguyên liệu có sẵn trong hệ thống chẳng hạn như các hàm thuộc nhóm `FD`, `select()`. Trong đó:
+- Các hàm thuộc nhóm `FD` bao gồm:
+  + `FD_ZERO()`:
+  + `FD_SET()`:
+  + `FD_ISSET()`:
+- `select()`:
