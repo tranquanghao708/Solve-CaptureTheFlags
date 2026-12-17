@@ -540,8 +540,8 @@ với các hàm có sẵn này, có thể thiết lập một cơ chế đa ti�
 
 	if(process == 0){
 		//child
-		close(pipefd_in[1]);
-		close(pipefd_out[0]);
+		close(pipefd_in[1]); // đóng đầu ghi.
+		close(pipefd_out[0]); // mở đầu đọc.
 
 		dup2(pipefd_out[1],1);
 		dup2(pipefd_in[0],0); /*dup2() phát huy tác dụng, nó sẽ chuyển đầu đọc/ghi
@@ -549,18 +549,18 @@ với các hàm có sẵn này, có thể thiết lập một cơ chế đa ti�
                             trọng vào trong chương trình mục tiêu.
                            */
 
-		close(pipefd_in[0]);
-		close(pipefd_out[1]);
+		close(pipefd_in[0]); // ghi xong rồi thì đóng nó lại.
+		close(pipefd_out[1]); // tương tự.
 
-		execl("./bof4","bof4",(char *)NULL); //cung cấp đường dẫn của chương trình mục tiêu, ở đây là bof4
+		execl("./bof4","bof4",(char *)NULL); //cung cấp đường dẫn của chương trình mục tiêu, ở đây là bof4.
 	}else if(process < 0){
 	
 		perror("[-] Failed create a process: ");
 		return -1;
 	}
 
-	close(pipefd_in[0]);
-	write(pipefd_in[1],buf,offset);
+	close(pipefd_in[0]); //đóng đầu đọc.
+	write(pipefd_in[1],buf,offset); //ghi tải trọng vào đầu ghi của pipe_in.
 	write(pipefd_in[1], "\n", 1);
 
 	int status;
@@ -595,4 +595,9 @@ close(pipefd_in[1]); //đóng đầu ghi, đầu đọc vẫn được bật.
 close(pipefd_out[0]); //đóng đầu đọc, đầu ghi vẫn được bật.
 ```
 
-tương tự với tiến trình cha, chúng tôi sẽ bật đầu theo chiều ngược lại, nghĩa là `pipefd_in` sẽ được bật đầu ghi tương tự với `pipefd_out` cho đầu đọc, vẫn phải đóng hai đầu kia. Lý do là vì
+tương tự với tiến trình cha, chúng tôi sẽ bật đầu theo chiều ngược lại, nghĩa là `pipefd_in` sẽ được bật đầu ghi tương tự với `pipefd_out` cho đầu đọc, vẫn phải đóng hai đầu kia. Lý do là vì cả tiến trình cha và con đều phải đóng đầu đọc (hoặc đầu ghi) không dùng tới vì sau `fork()`, mỗi bên có bản sao file descriptor trỏ chung vào cùng một `struct file` trong kernel - đóng ở con không tự động đóng ở cha. Với IPC hai chiều bằng hai `pipe()` (ví dụ `pipefd_in` cho cha đến con và `pipefd_out` cho con đến cha), việc đóng đúng đầu ở từng phía giải quyết 3 chuyện thực tế sau:
+- Tránh treo vô hạn ở `read()` (EOF): `read()` chỉ báo EOF khi mọi đầu ghi của pipe đó đã đóng. Nếu cha quên đóng `pipefd_out[1]` (hoặc con quên đóng `pipefd_in[1]`), phía kia đọc xong vẫn sẽ nằm chờ mãi.
+- Phát hiện bên kia đã tắt (SIGPIPE / EPIPE): `write()` chỉ nhận biết không còn reader khi mọi đầu đọc của pipe đó đã đóng. Giữ thừa đầu đọc làm pipe trông như vẫn còn người nghe.
+- Giữ đúng chiều truyền và tiết kiệm FD: Đóng `pipefd_in[0]` ở cha và `pipefd_out[0]` ở con (cùng các đầu ghi ngược chiều) ép mỗi pipe thành một chiều rõ ràng và tránh rò rỉ tài nguyên.
+
+Do đó, việc đóng tại tiến trình con, không có nghĩa cha sẽ tự động đóng. Có thể hiểu đơn giản, cho một ống hai đầu đọc và ghi, bên này làm việc với đầu đọc sẽ mở, còn nếu đã hoàn tất quá trình thì tắt, tương tự với bên kia.
