@@ -25,6 +25,7 @@
     - [5.2.2 Gửi địa chỉ qua `memcpy()`, `memset()` và padding vào bộ đệm](#522-gửi-địa-chỉ-qua-memcpy-memset-và-padding-vào-bộ-đệm)
     - [5.2.3 Đa tiến trình và 2D communicate với `fork()` và `execl()`](#523-đa-tiến-trình-và-2d-communicate-với-fork-và-execl)
     - [5.2.4 C2 giao tiếp với chương trình mục tiêu](#524-c2-giao-tiếp-với-chương-trình-mục-tiêu)
+    - [5.2.5 Lắp ráp thành một tập lệnh khai thác hoàn chỉnh](#525-lắp-ráp-thành-một-tập-lệnh-khai-thác-hoàn-chỉnh)
 - 6.Khai thác và kết quả
   - 6.1 Chạy mã khai thác và cấu hình
   - 6.2 Kết quả
@@ -35,13 +36,13 @@
 
 ## 1.Danh mục hình vẽ
 
-- [Hình 4.1: phân tích ngược với công cụ ghidra](#hinh-4-1-phan-tich-nguoc-voi-cong-cu-ghidra)
-- [Hình 4.1: phân tích các cơ chế bảo mật với công cụ checksec](#hinh-4-1-phan-tich-cac-co-che-bao-mat-voi-cong-cu-checksec)
-- [Hình 4.1: dịch ngược hợp ngữ để chứng minh chương trình có canary](#hinh-4-1-dich-nguoc-hop-ngu-de-chung-minh-chuong-trinh-co-canary)
+- [Hình 4.1a: phân tích ngược với công cụ ghidra](#hinh-4-1-phan-tich-nguoc-voi-cong-cu-ghidra)
+- [Hình 4.1b: phân tích các cơ chế bảo mật với công cụ checksec](#hinh-4-1-phan-tich-cac-co-che-bao-mat-voi-cong-cu-checksec)
+- [Hình 4.1c: dịch ngược hợp ngữ để chứng minh chương trình có canary](#hinh-4-1-dich-nguoc-hop-ngu-de-chung-minh-chuong-trinh-co-canary)
 - [Hình 4.2: sử dụng công cụ `Ropgadget` để tìm các Gadget phù hợp](#hinh-4-2-su-dung-cong-cu-ropgadget-de-tim-cac-gadget-phu-hop)
 - [Hình 4.3: sử dụng công cụ `objdump` để tìm địa chỉ của `gets()` symbol](#hinh-4-3-su-dung-cong-cu-objdump-de-tim-dia-chi-cua-gets-symbol)
-- [Hình 4.4: kết quả trích xuất vùng địa chỉ read-write section](#hinh-4-4-ket-qua-trich-xuat-dia-chi-rw-section)
-- [Hình 4.4: kết quả trích xuất địa chỉ null-byte dùng làm vùng nhớ tạm](#hinh-4-4-ket-qua-trich-xuat-dia-chi-nullbyte-dung-lam-vung-nho-tam)
+- [Hình 4.4a: kết quả trích xuất vùng địa chỉ read-write section](#hinh-4-4-ket-qua-trich-xuat-dia-chi-rw-section)
+- [Hình 4.4b: kết quả trích xuất địa chỉ null-byte dùng làm vùng nhớ tạm](#hinh-4-4-ket-qua-trich-xuat-dia-chi-nullbyte-dung-lam-vung-nho-tam)
 - [Hình 4.5.2: kết quả trích xuất địa chỉ Gadget ret](#hinh-4-5-2-ket-qua-trich-xuat-dia-chi-gadget-ret)
 - [Hình 5.2.1: sử dụng `objdump` để dịch ngược và xác định giá trị giới hạn trong bộ đệm](#hinh-5-2-1-su-dung-objdump-de-dich-nguoc-va-xac-dinh-gia-tri-gioi-han-trong-bo-dem)
 
@@ -49,7 +50,7 @@
 
 ## 2.Lời nói đầu
 
-Bản báo cáo này ghi lại những thông tin, lời giải, cơ chế liên quan mật thiết đến bài nhị phân. Chúng tôi sẽ liệt kê, phân tích và nêu cách thức hoạt động cũng như kiến thức cần thiết cho bài này. Điều đầu tiên, chúng tôi muốn đề cập đến chính là môi trường vì mỗi bài như thế sẽ cần đến môi trường tương ứng cho mỗi kết quả, nó góp phần làm thay đổi kết quả hay cách thức kỹ thuật trung gian, chỉ cần môi trường thay đổi (vùng nhớ/đệm, bộ nhớ hay đơn giản là phiên bản) thì đủ để cho kết quả không như kỳ vọng. Bài này chúng tôi đã giải quyết nó trong môi trường :
+Bản báo cáo này ghi lại những thông tin, lời giải, cơ chế liên quan đến bài nhị phân. Chúng tôi sẽ liệt kê, phân tích và nêu cách thức hoạt động cũng như kiến thức cần thiết cho bài này. Chúng tôi đã thực hiện khai thác nó trong môi trường:
 
 <div align="center">
 
@@ -67,6 +68,8 @@ Bản báo cáo này ghi lại những thông tin, lời giải, cơ chế liên
 | sha256sum | `bebe67063dc36d995e5328b19e7122f508c4e791d40936730664260f609c2bc0` |
 
 </div>
+
+> Các công cụ và kernel được sử dụng là phiên bản tại thời điểm thực hiện (tháng 12/2026).
 
 các thông tin không xác định, chúng tôi đã tải bài nhị phân trên mạng và không rõ mã nguồn và trình biên dịch tại đó như thế nào. Các thông tin đã được liệt kê chính là môi trường đã giải bài nhị phân ấy.
 
@@ -140,7 +143,7 @@ Stack chỉ đi từ địa chỉ thấp xuống là chiều của nó khi cấp
 
 > Sơ đồ minh họa một stack frame điển hình trên x86-64 khi compiler sử dụng frame pointer và stack protector. Vị trí thực tế của các thành phần phụ thuộc vào compiler, tùy chọn biên dịch và cấu trúc hàm.
 
-nghĩa là đỉnh của nó luôn là địa chỉ thấp nhất. Trước tiên, ta cần phải hiểu rõ dạng lỗi buffer overflow ở bài này sẽ ghi đè vào return address là `RBP + 8`, khi đó nó sẽ làm tràn và ghi đè thêm saved RBP, canary (nếu có), local variables và nhiều hơn nữa. Vì vậy, khi một ROP như thế này :
+Stack luôn phát triển từ địa chỉ cao xuống thấp nên đỉnh stack nằm ở vùng nhớ thấp nhất, trong khi dữ liệu trong local variables/buffer lại được ghi theo chiều ngược lại (từ thấp lên cao). Dựa vào nguyên lý này, chúng tôi có thể làm tràn vùng đệm trên để ghi đè lên saved RBP và return address:
 
 ```
 ________________________________________________________________________________________
@@ -185,11 +188,16 @@ ________________________________________________________________________________
     Địa chỉ thấp (tiến về 0x0000...)
 ```
 
-với lệnh `leave` tương đương `mov rsp, rbp; pop rbp`, điều đầu tiên RSP sẽ có các ký tự padding và giá trị của RSP giống RBP (`RSP = RBP`) vì `pop rbp` lấy giá trị tại khu vực mà RSP đang trỏ trong ngăn xếp và gán vào cho RBP nên nó sẽ tăng thêm 8 (`RSP + 8`), như thế nó sẽ trỏ tới đúng vào return address, `ret` sẽ lấy địa chỉ trong đó gán vào RIP rồi thực thi.
+dựa vào sơ đồ trên, RSP bị ghi đè bởi padding và RSP tăng lên 8 vì `leave` tương đương `mov rsp, rbp; pop rbp`, trong đó:
+- `mov rsp, rbp`: gán giá trị hiện tại của RBP sang RSP.
+- `pop rbp`: lấy giá trị tại khu vực mà RSP đang trỏ trong ngăn xếp và gán vào cho RBP. Vì thế RSP tăng lên 8 (`RSP + 8`).
 
+như thế nó sẽ trỏ tới đúng vào return address, `ret` sẽ lấy địa chỉ trong đó gán vào RIP rồi thực thi.
+
+> [!NOTE]
 > Sau khi lệnh `pop` được chạy để cung cấp giá trị vùng nhớ mà RSP hiện đang trỏ tới trong stack vào bất thanh ghi nào, RSP luôn được tăng thêm 8.
 
-Các giá trị trong khung ngăn xếp return address, saved RBP, canary (nếu có) sẽ bị ghi đè bởi ký tự padding `'A'`. Khi đến các tầng bên dưới thì payload sẽ khai triển/cung cấp các địa chỉ và tham số vào trong các tầng ngăn xếp. Về việc tràn sang địa chỉ cao hơn cũng khá dễ hiểu, ta cho một bộ đệm (buffer) chẳng hạn như `buf[16]`, địa chỉ đầu của nó là `0xffff12340` (minh họa). Theo lý thuyết, khi ta ghi các ký tự vào bộ đệm, địa chỉ sẽ tăng dần lên để chứa từng dữ liệu đó vào mỗi ô nhớ trong ngăn xếp, ví dụ ghi ký tự `'A'` vào nó:
+Các giá trị trong khung ngăn xếp return address, saved RBP, canary (nếu có) sẽ bị ghi đè bởi ký tự `'A'`. Khi đến các vùng bên dưới thì từng cấu trúc địa chỉ của payload sẽ được đưa vào trong các vùng stack phía trên theo hướng địa chỉ cao. Về việc tràn sang địa chỉ cao hơn cũng khá dễ hiểu, ta cho một bộ đệm (buffer) chẳng hạn như `buf[16]`, địa chỉ đầu của nó là `0xffff12340` (minh họa). Theo lý thuyết, khi ta ghi các ký tự vào bộ đệm, địa chỉ sẽ tăng dần lên để chứa từng dữ liệu đó vào mỗi ô nhớ trong ngăn xếp, ví dụ ghi ký tự `'A'` vào nó:
 
 <div align="center">
 
@@ -203,9 +211,10 @@ Các giá trị trong khung ngăn xếp return address, saved RBP, canary (nếu
 > [!NOTE]
 > Với C thông thường, kiểu dữ liệu `char` sau khi biên dịch đều chuyển thành `int`. Vì vậy, các ký tự `'A'` đều sẽ đổi thành mã ASCII tương đương
 
-ta thấy, khi cung cấp vào bộ đệm thì địa chỉ sẽ tăng dần để chứa riêng các ký tự đầu vào. Vì vậy, khi vượt quá sức chứa của vùng nhớ ấy thì địa chỉ vẫn lớn dần lên các tầng ngăn xếp khác ở phía dưới, từ đó có thể ghi các địa chỉ đè lên các lớp vốn có trong stack frame quan trọng được nêu trên giống trong hình minh họa.
+ta thấy, khi cung cấp vào bộ đệm thì địa chỉ sẽ tăng dần để chứa riêng các ký tự đầu vào. Vì vậy, khi vượt quá sức chứa của vùng nhớ ấy thì địa chỉ vẫn lớn dần lên các vùng khác ở phía trên, từ đó có thể ghi các địa chỉ/giá trị đè lên các lớp vốn có trong stack frame quan trọng được nêu trên giống trong hình minh họa.
 
-> Để biết được địa chỉ thật của bộ đệm, nó thường xảy ra khi lệnh `sub rsp, 16` hay giá trị cao hơn thực thi trong chương trình. Ta chỉ cần cho lệnh đó chạy xong và xem đỉnh stack (giá trị RSP) là thấy địa chỉ thật của buffer
+> [!TIPS]
+> Để biết được địa chỉ thật của bộ đệm, nó thường xảy ra khi lệnh `sub rsp, 16` hay giá trị cao hơn thực thi trong chương trình. Chỉ cần cho lệnh đó chạy xong và xem đỉnh stack (giá trị RSP), kết quả đầu ra là địa chỉ thật của buffer.
 
 - **Cách CPU fetch và thực thi các payload được ghi vào ngăn xếp?:** ta để ý, ở trong hình ngăn xếp trên, các tải trọng được cung cấp vào theo trình tự có chủ đích của attacker. Vậy phần này sẽ giải thích, luồng thực thi của nó như thế nào, ta cần hiểu rõ CPU chỉ hiểu và chạy các mã nhị phân, nó tuân theo cấu trúc của instruction encode chuẩn ISA, nghĩa là nó chạy tuần tự các lệnh (không nhiều thứ cùng lúc).
 
@@ -228,7 +237,7 @@ Phần này chúng tôi sẽ hiểu chương trình có gì và sẽ hoạt đ�
     </kbd>
 </p>
 <p align="center">
-   <strong>Hình 4.1: Phân tích ngược với công cụ Ghidra.</strong>
+   <strong>Hình 4.1a: Phân tích ngược với công cụ Ghidra.</strong>
 </p>
 
 
@@ -250,7 +259,7 @@ Kế tiếp, chúng tôi tiến hành kiểm tra các cơ chế bảo vệ với
 	</kbd>
 </p>
 <p align="center">
-	<strong>Hình 4.1: phân tích các cơ chế bảo mật với công cụ checksec.</strong>
+	<strong>Hình 4.1b: phân tích các cơ chế bảo mật với công cụ checksec.</strong>
 </p>
 
 như thế, kết quả cho thấy chương trình :
@@ -268,7 +277,7 @@ như thế, kết quả cho thấy chương trình :
 	</kbd>
 </p>
 <p align="center">
-	<strong>Hình 4.1: dịch ngược hợp ngữ để chứng minh chương trình có canary.</strong>
+	<strong>Hình 4.1c: dịch ngược hợp ngữ để chứng minh chương trình có canary.</strong>
 </p>
 
 đó cũng là lý do `checksec` đưa ra kết quả chương trình có sử dụng canary.
@@ -328,7 +337,7 @@ Khi truy cập địa chỉ trỏ đến symbol `gets()` và nhập vào một d
 	</kbd>
 </p>
 <p align="center">
-	<strong>Hình 4.4: kết quả trích xuất vùng địa chỉ read-write section.</strong>
+	<strong>Hình 4.4a: kết quả trích xuất vùng địa chỉ read-write section.</strong>
 </p>
 
 kết quả cho thấy, các địa chỉ bắt đầu từ `0x7ffff7` là thuộc vùng chịu ảnh hưởng của cơ chế bảo mật ASLR, còn nếu xuất phát từ `0x7ffffff` là của stack, cả hai kết quả đấy không thể dùng được vì nó bị xáo trộn cho mỗi lần chạy và không có đủ hai quyền đọc-ghi để lưu trữ giá trị được nhập vào từ `gets()`. Tuy nhiên, riêng phạm vi `0x406000 - 0x408000` rất lý tưởng vì nó không bị ngẫu nhiên hóa và có thể đọc-ghi được, nên chúng tôi sẽ lựa chọn vùng này.
@@ -343,7 +352,7 @@ Tiếp theo, cần phải biết trong phạm vi đó, cụ thể những địa
 	</kbd>
 </p>
 <p align="center">
-    <strong>Hình 4.4: kết quả trích xuất địa chỉ null-byte dùng làm vùng nhớ tạm.</strong>
+    <strong>Hình 4.4b: kết quả trích xuất địa chỉ null-byte dùng làm vùng nhớ tạm.</strong>
 </p>
 
 > Do tính năng của pwndbg, `x/50gx` sẽ luôn trích xuất tiếp khi ấn enter liên tục. Nên mới có hiện tượng ô nhập lệnh trống mà vẫn hiện kết quả
@@ -399,11 +408,11 @@ RBP+122   |    Gadget 13    | ---> | 0x40132e | <- Syscall
           |_________________|      |__________|
 RBP+114   |    Gadget 12    | ---> | BBBBBBBB | <- Padding 0x28 'B'
           |_________________|      |__________|
-RBP+106   |    Gadget 11    | ---> | 0x000000 | <- Tham số 0
+RBP+106   |    Gadget 11    | ---> | tmp_zero | <- địa chỉ trỏ đến giá trị 0
           |_________________|      |__________|
 RBP+98    |    Gadget 10    | ---> | 0x4043e4 | <- POP Rdx; add rsp, 0x28; ret
           |_________________|      |__________|
-RBP+90    |    Gadget 9     | ---> | 0x000000 | <- Tham số 0
+RBP+90    |    Gadget 9     | ---> | tmp_zero | <- địa chỉ trỏ đến giá trị 0
           |_________________|      |__________|
 RBP+82    |    Gadget 8     | ---> | 0x4015ae | <- POP Rsi; ret
           |_________________|      |__________|
@@ -451,8 +460,7 @@ Trước khi làm bất cứ điều gì, bước đầu tiên chúng tôi cần
 	uint64_t symbol_gets = 0x401510;
 	uint64_t ret = 0x401002; //stack alignment.
 	uint64_t rw_section = 0x406c80;
-	uint64_t tmp_zero = 0; /*vì địa chỉ 0x000000 khi trên stack chương trình
-                             sẽ thực thi ở địa chỉ đó và gây SIGSEGV. Do đó,
+	uint64_t tmp_zero = 0; /*
                              cần thiết lập một biến có giá trị 0, lấy địa chỉ
                              của biến đó cấp lên ngăn xếp thay cho địa chỉ cũ,
                              lúc này khi truy cập địa chỉ mới sẽ trỏ đến giá trị
@@ -556,29 +564,27 @@ với các hàm có sẵn này, có thể thiết lập một cơ chế đa ti�
 	}else if(process < 0){
 	
 		perror("[-] Failed create a process: ");
-		return -1;
+		return -1;r
 	}
 
 	close(pipefd_in[0]); //đóng đầu đọc.
 	write(pipefd_in[1],buf,offset); //ghi tải trọng vào đầu ghi của pipe_in.
 	write(pipefd_in[1], "\n", 1);
 
-	int status;
-
-	if (waitpid(process, &status, 0) == -1) { // hàm đợi tiến trình con, rất quan trọng.
-        perror("waitpid");
-        return 1;
-    }
-
 	printf("[*] Send %d into the program\n", offset);
 	printf("[*] Process was created has PID: %d\n",process);
+
+	/*
+      waitpid() đã được đặt ngay tại cuối chương trình.
+      Chúng tôi sẽ giải thích kỹ vấn đề này tại các mục sau.
+    */
 ```
 
 từ đooạn trên, chúng tôi sẽ phân tích rõ các giai đoạn tạo tiến trình trong mã, cách cơ chế hai chiều hoạt động và giải mã thật kỹ việc đóng các ống truyền `pipe()`, vì những đoạn này rất dễ nhầm lẫn và khó hiểu. Đầu tiên về giai đoạn tạo tiến trình trong mã, khi đã thực thi hàm lệnh khởi tạo, kernel tạo bản sao của tiến trình cha, cấp PID mới, gán PPID trỏ về cha và khởi tạo cấu trúc quản lý `task_struct`. Nhờ cơ chế copy-on-write, bộ nhớ chỉ thực sự tách khi một bên ghi đè.
 
 Sau khi thông qua quá trình khởi tạo, chúng tôi đến với giai đoạn nạp chương trình mục tiêu (`execve()`), khi đó tiến trình con sẽ được nạp mã lệnh, dữ liệu và stack của file thực thi mới, ghi đè không gian địa chỉ cũ nhưng giữ nguyên PID sau khi hàm được thực thi. Kế tiếp, chính là vào hàng đợi lập lịch, tiến trình chuyển sang trạng thái sẵn sàng/có thể chạy (`R`) để chờ bộ lập lịch CPU cấp phát lõi, khi đó nó có thể luân phiên thực thi trên CPU hoặc ngủ chờ I/O, tín hiệu, bộ hẹn giờ.
 
-Cuối cùng, khi xong việc, tiến trình giải phóng tài nguyên và để lại mã thoát, cha gọi `wait()`/`waitpid()` để thu hồi. Nếu cha chưa thu hồi sẽ thành zombie, còn nếu cha chết trước thì con thành orphan và được tiến trình gốc (PID 1) nhận nuôi. Đó là lý do chúng tôi đề cập tầm quan trọng vủa `waitpid()` khi khởi tạo tiến trình mới.
+Cuối cùng, khi xong việc, tiến trình giải phóng tài nguyên và để lại mã thoát, cha gọi `wait()`/`waitpid()` để thu hồi. Nếu cha chưa thu hồi sẽ thành zombie, còn nếu cha chết trước thì con thành orphan và được tiến trình gốc (PID 1) nhận nuôi. Tuy nhiên, phần thu hồi đã được đặt ngay cuối chương trình, chúng tôi sẽ nêu rõ lý do tại các mục sau.
 
 Tiếp theo, về cách cơ chế hai chiều hoạt động. Đây là phần giúp việc khởi tạo đa tiến trình thực sự có ích, đầu tiên bắt buộc phải khởi tạo `pipefd_in` và `pipefd_out` trong đó:
 - `pipefd_in`: đảm nhiệm việc đọc tài nguyên ra khỏi ống truyền sau khi tiến trình cha ghi vào.
@@ -610,30 +616,39 @@ Nối tiếp mục trước, phần này cho việc xây dựng một bảng đi
 các hàm thuộc nhóm `FD` luôn làm việc với một biến được khai báo qua `fd_set`, đây là một kiểu dữ liệu dùng để lưu trữ một tập hợp các file descriptor mà chương trình muốn theo dõi. Các hàm lệnh có sẵn này sẽ khá hữu ích cho việc làm một bảng điều khiển đơn giản, chúng tôi triển khai:
 
 ```c
-
 fd_set fds;
 char temp[1000];
 
 while(1){
 	FD_ZERO(&fds);
 	FD_SET(0,&fds);
-	FD_SET(pipefd_child[0],&fds);
+	FD_SET(pipefd_out[0],&fds);
 
-	if(select(pipefd_child[0] + 1, &fds, NULL, NULL, NULL) < 0) break;
+	if(select(pipefd_out[0] + 1, &fds, NULL, NULL, NULL) < 0) break;
 	
 	if(FD_ISSET(0,&fds)){
 		int n = read(0,temp,sizeof(temp));
 		if(n <= 0) break;
-		write(pipefd[1],temp,n);
+		write(pipefd_in[1],temp,n);
 	}
 
-	if(FD_ISSET(pipefd_child[0], &fds)){
-		int n = read(pipefd_child[0],temp,sizeof(temp));
+	if(FD_ISSET(pipefd_out[0], &fds)){
+		int n = read(pipefd_out[0],temp,sizeof(temp));
 		if(n <= 0) break;
 		write(0,temp,n);
 	}
+
 } 
 
-	close(pipefd[1]);
-	close(pipefd_child[1]);
+	int status;
+
+	if (waitpid(process, &status, 0) == -1) { // cái này đợi chương trình con, cũng khá quan trọng
+        perror("waitpid");
+        return 1;
+    }
+
+	close(pipefd_in[1]);
+	close(pipefd_out[1]);
+	return 0;
+}
 ```
