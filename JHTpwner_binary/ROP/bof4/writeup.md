@@ -23,7 +23,7 @@
   - [5.2 Gia công mã khai thác](#52-gia-công-mã-khai-thác)
     - [5.2.1 Soạn biến chứa địa chỉ Gadget](#521-soạn-biến-chứa-địa-chỉ-gadget)
     - [5.2.2 Gửi địa chỉ qua `memcpy()`, `memset()` và padding vào bộ đệm](#522-gửi-địa-chỉ-qua-memcpy-memset-và-padding-vào-bộ-đệm)
-    - [5.2.3 Đa tiến trình và 2D communicate với `fork()` và `execl()`](#523-đa-tiến-trình-và-2d-communicate-với-fork-và-execl)
+    - [5.2.3 Đa tiến trình và bidirectional pipe với `fork()` và `execl()`](#5.2.3-đa-tiến-trình-và-bidirectional-pipe-với-fork-và-execl)
     - [5.2.4 C2 giao tiếp với chương trình mục tiêu](#524-c2-giao-tiếp-với-chương-trình-mục-tiêu)
     - [5.2.5 Lắp ráp thành một tập lệnh khai thác hoàn chỉnh](#525-lắp-ráp-thành-một-tập-lệnh-khai-thác-hoàn-chỉnh)
 - 6.Khai thác và kết quả
@@ -209,11 +209,11 @@ Các giá trị trong khung ngăn xếp return address, saved RBP, canary (nếu
 </div>
 
 > [!NOTE]
-> Với C thông thường, kiểu dữ liệu `char` sau khi biên dịch đều chuyển thành `int`. Vì vậy, các ký tự `'A'` đều sẽ đổi thành mã ASCII tương đương
+> Trong một số biểu thức, giá trị kiểu `char` được chuyển đổi theo cơ chế integer promotions thành `int` hoặc `unsigned int`. Ký tự `'A'` có giá trị mã hóa tương ứng trong tập ký tự thực thi, trên môi trường ASCII-compatible thông thường, giá trị đó là `0x41`.
 
 ta thấy, khi cung cấp vào bộ đệm thì địa chỉ sẽ tăng dần để chứa riêng các ký tự đầu vào. Vì vậy, khi vượt quá sức chứa của vùng nhớ ấy thì địa chỉ vẫn lớn dần lên các vùng khác ở phía trên, từ đó có thể ghi các địa chỉ/giá trị đè lên các lớp vốn có trong stack frame quan trọng được nêu trên giống trong hình minh họa.
 
-> [!TIPS]
+> [!TIP]
 > Để biết được địa chỉ thật của bộ đệm, nó thường xảy ra khi lệnh `sub rsp, 16` hay giá trị cao hơn thực thi trong chương trình. Chỉ cần cho lệnh đó chạy xong và xem đỉnh stack (giá trị RSP), kết quả đầu ra là địa chỉ thật của buffer.
 
 - **Cách CPU fetch và thực thi các payload được ghi vào ngăn xếp?:** ta để ý, ở trong hình ngăn xếp trên, các tải trọng được cung cấp vào theo trình tự có chủ đích của attacker. Vậy phần này sẽ giải thích, luồng thực thi của nó như thế nào, ta cần hiểu rõ CPU chỉ hiểu và chạy các mã nhị phân, nó tuân theo cấu trúc của instruction encode chuẩn ISA, nghĩa là nó chạy tuần tự các lệnh (không nhiều thứ cùng lúc).
@@ -404,19 +404,19 @@ Khi đã tìm xong các địa chỉ/Gadget cần thiết, điều quan trọng 
           (0xFFFFFFFF)
 
           ._________________.      .__________.
-RBP+122   |    Gadget 13    | ---> | 0x40132e | <- Syscall
+RBP+112   |    Gadget 13    | ---> | 0x40132e | <- Syscall
           |_________________|      |__________|
-RBP+114   |    Gadget 12    | ---> | BBBBBBBB | <- Padding 0x28 'B'
+RBP+104   |    Gadget 12    | ---> | BBBBBBBB | <- Padding 0x28 'B'
           |_________________|      |__________|
-RBP+106   |    Gadget 11    | ---> | tmp_zero | <- địa chỉ trỏ đến giá trị 0
+RBP+96    |    Gadget 11    | ---> | tmp_zero | <- địa chỉ trỏ đến giá trị 0
           |_________________|      |__________|
-RBP+98    |    Gadget 10    | ---> | 0x4043e4 | <- POP Rdx; add rsp, 0x28; ret
+RBP+88    |    Gadget 10    | ---> | 0x4043e4 | <- POP Rdx; add rsp, 0x28; ret
           |_________________|      |__________|
-RBP+90    |    Gadget 9     | ---> | tmp_zero | <- địa chỉ trỏ đến giá trị 0
+RBP+80    |    Gadget 9     | ---> | tmp_zero | <- địa chỉ trỏ đến giá trị 0
           |_________________|      |__________|
-RBP+82    |    Gadget 8     | ---> | 0x4015ae | <- POP Rsi; ret
+RBP+72    |    Gadget 8     | ---> | 0x4015ae | <- POP Rsi; ret
           |_________________|      |__________|
-RBP+74    |    Gadget 7     | ---> | 0x406c80 | <- read write section
+RBP+64    |    Gadget 7     | ---> | 0x406c80 | <- read write section
           |_________________|      |__________|
 RBP+56    |    Gadget 6     | ---> | 0x40220e | <- POP Rdi; ret
           |_________________|      |__________|
@@ -462,8 +462,8 @@ Trước khi làm bất cứ điều gì, bước đầu tiên chúng tôi cần
 	uint64_t rw_section = 0x406c80;
 	uint64_t tmp_zero = 0; /*
                              cần thiết lập một biến có giá trị 0, lấy địa chỉ
-                             của biến đó cấp lên ngăn xếp thay cho địa chỉ cũ,
-                             lúc này khi truy cập địa chỉ mới sẽ trỏ đến giá trị
+                             của biến đã trỏ đến giá trị đó cấp lên ngăn xếp,
+                             lúc này khi truy cập địa chỉ ấy sẽ trỏ đến giá trị
                              mong muốn.
                            */
 	uint64_t syscall_number = 0x3b;
@@ -526,7 +526,7 @@ từ đoạn lập trình trên, chúng tôi sẽ phân tích lại các dòng l
 
 Vì vậy, phần này đã xem như hoàn tất, tiếp theo chúng tôi sẽ thiết lập một cơ chế tự động hóa cũng như làm phần quan trọng nhất của bảng điều khiển tại mục `5.2.3` để đóng góp cho việc thực hiện mục đích.
 
-#### 5.2.3 Đa tiến trình và 2D communicate với `fork()` và `execl()`
+#### 5.2.3 Đa tiến trình và bidirectional pipe với `fork()` và `execl()`
 
 Nối tiếp mục trước, phần này chúng tôi sẽ thiết lập cơ chế tự gọi chương trình mục tiêu bằng cách tạo một tiến trình con để truyền dữ liệu vào, mục đích của chúng là sự tiện lợi cũng như có thể gửi và nhận dữ liệu, vì thế chúng rất quan trọng cho đoạn khai thác. Để làm được điều đó, chúng tôi sẽ dùng bốn cơ chế API của thư viện có sẵn trong Linux chẳng hạn như `dup2()`, `pipe()`, `fork()`, `execl()`. Trong đó:
 + `fork()`: là một API dùng để tạo một tiến trình con trong chương trình chính gọi là tiến trình cha.
