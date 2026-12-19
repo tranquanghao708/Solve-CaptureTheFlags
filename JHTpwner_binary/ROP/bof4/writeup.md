@@ -798,7 +798,9 @@ như thế, chúng tôi đã có một kịch bản khai thác. Do đó mục gi
 
 <a id="hinh-6-1-chay-doan-ma-khai-thac"></a>
 <p align="center">
+	<kbd>
 	<img src="image/image9.png">
+	</kbd>
 </p>
 <p align="center">
 	<b>Hình 6.1a: khởi chạy đoạn mã khai thác.</b>
@@ -810,7 +812,9 @@ Như trong hình, chúng tôi đã đánh dấu PID bằng ô vuông, nó sẽ �
 
 <a id="hinh-6-1-attach-pid-gdb"></a>
 <p align="center">
+	<kbd>
 	<img src="image/image10.png">
+	</kbd>
 </p>
 <p align="center">
 	<b>Hình 6.1b: attach pid của tiến trình qua GDB/pwndbg.</b>
@@ -820,7 +824,9 @@ kết quả sau khi attach cho thấy, chương trình đang dừng tại hàm c
 
 <a id="hinh-6-1-continuing-program"></a>
 <p align="center">
-	<img src="image/image10.png">
+	<kbd>
+	<img src="image/image11.png">
+	</kbd>
 </p>
 <p align="center">
 	<b>Hình 6.1c: continuing chương trình mục tiêu trong GDB/pwndbg.</b>
@@ -830,7 +836,9 @@ kết quả sau khi attach cho thấy, chương trình đang dừng tại hàm c
 
 <a id="hinh-6-1-nhap-bin-sh"></a>
 <p align="center">
-	<img src="image/image10.png">
+	<kbd>
+	<img src="image/image12.png">
+	</kbd>
 </p>
 <p align="center">
 	<b>Hình 6.1d: chương trình đã vào shell sau khi nhập /bin/sh.</b>
@@ -840,7 +848,9 @@ kết quả cuối cùng cho thấy, chương tình đã vào shell và chạy �
 
 <a id="hinh-6-1-chuong-trinh-thoat-ra-trong-gdb"></a>
 <p align="center">
-	<img src="image/image10.png">
+	<kbd>
+	<img src="image/image13.png">
+	</kbd>
 </p>
 <p align="center">
 	<b>Hình 6.1e: tiến trình đã thoát ra khỏi môi trường debug trong GDB/Pwndbg.</b>
