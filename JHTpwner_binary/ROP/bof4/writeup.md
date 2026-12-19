@@ -130,9 +130,9 @@ Stack chỉ đi từ địa chỉ thấp xuống là chiều của nó khi cấp
 |   saved RBP       | <-- RBP nằm ở đây luôn được lưu làm mốc
 |-------------------|
 |    canary         | RBP-8	  <-- Cái này ko phải hàm nào cũng có.
-|                   |             Nhưng nó sẽ padding lên nếu không có
-|-------------------|
-| Local variables   |
+|                   |             Nhưng nó sẽ padding lên nếu không có,
+|-------------------|             phụ thuộc cách compiler bố trí stack frame
+| Local variables   |             và yêu cầu căn chỉnh.
 |     buffer        |
 |-------------------|
 |      RSP          | <-- đây là đỉnh stack, thực tế nó phải qua thêm
@@ -176,8 +176,8 @@ ________________________________________________________________________________
 |   AAAAAAAAAAAA    | RBP     <-- [saved RBP cũ] Bị ghi đè
 |-------------------|
 | canary / AAAAAAAA | RBP-8   <-- Ghi đè vào, không phải chương trình nào cũng
-|                   |             có canary. Với canary thật thì có thể sẽ lỗi
-|-------------------|             từ ngay khi nó bị ghi đè
+|                   |             có canary.
+|-------------------|
 |                   |
 |   AAAAAAAAAAAA    |         \
 |   AAAAAAAAAAAA    |          } Vùng Local val 
@@ -564,7 +564,7 @@ với các hàm có sẵn này, có thể thiết lập một cơ chế đa ti�
 	}else if(process < 0){
 	
 		perror("[-] Failed create a process: ");
-		return -1;r
+		return -1;
 	}
 
 	close(pipefd_in[0]); //đóng đầu đọc.
