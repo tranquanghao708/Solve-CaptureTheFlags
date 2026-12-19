@@ -1,6 +1,6 @@
 # Report : nghiên cứu bài ROPchain
 
-> Ngày bắt đầu viết : 11/12/2026 - Ngày hoàn thành :
+> Ngày bắt đầu viết : 11/12/2026 - Ngày hoàn thành : 19/12/2026
 
 **mục lục**
 
@@ -408,7 +408,7 @@ Khi đã tìm xong các địa chỉ/Gadget cần thiết, điều quan trọng 
           (0xFFFFFFFF)
 
           ._________________.      .__________.
-RBP+112   |    Gadget 13    | ---> | 0x40132e | <- Syscall
+RBP+144   |    Gadget 13    | ---> | 0x40132e | <- Syscall tại RBP+144 vì cộng thêm padding 0x28 'B'
           |_________________|      |__________|
 RBP+104   |    Gadget 12    | ---> | BBBBBBBB | <- Padding 0x28 'B'
           |_________________|      |__________|
