@@ -24,7 +24,7 @@
     - [5.2.1 Soạn biến chứa địa chỉ Gadget](#521-soạn-biến-chứa-địa-chỉ-gadget)
     - [5.2.2 Gửi địa chỉ qua `memcpy()`, `memset()` và padding vào bộ đệm](#522-gửi-địa-chỉ-qua-memcpy-memset-và-padding-vào-bộ-đệm)
     - [5.2.3 Đa tiến trình và bidirectional pipe với `fork()` và `execl()`](#5.2.3-đa-tiến-trình-và-bidirectional-pipe-với-fork-và-execl)
-    - [5.2.4 C2 giao tiếp với chương trình mục tiêu](#524-c2-giao-tiếp-với-chương-trình-mục-tiêu)
+    - [5.2.4 Bidirectional I/O relay giao tiếp với chương trình mục tiêu](#524-bidirectional-io-relay-giao-tiếp-với-chương-trình-mục-tiêu)
     - [5.2.5 Lắp ráp thành một tập lệnh khai thác hoàn chỉnh](#525-lắp-ráp-thành-một-tập-lệnh-khai-thác-hoàn-chỉnh)
 - 6.Khai thác và kết quả
   - 6.1 Chạy mã khai thác và cấu hình
@@ -602,11 +602,11 @@ tương tự với tiến trình cha, chúng tôi sẽ bật đầu đọc/ghi t
 + **Phát hiện bên kia đã tắt (SIGPIPE / EPIPE):** `write()` chỉ nhận biết không còn reader khi mọi đầu đọc của pipe đó đã đóng. Giữ thừa đầu đọc làm pipe trông như vẫn còn người nghe.
 + **Giữ đúng chiều truyền và tiết kiệm FD:** Đóng `pipefd_in[0]` ở cha và `pipefd_out[0]` ở con (cùng các đầu ghi ngược chiều) ép mỗi pipe thành một chiều rõ ràng và tránh rò rỉ tài nguyên.
 
-Do đó, việc đóng tại tiến trình con, không có nghĩa cha sẽ tự động đóng. Có thể hiểu đơn giản, cho một ống hai đầu đọc và ghi, bên này làm việc với đầu đọc sẽ mở, còn nếu đã hoàn tất quá trình thì tắt, tương tự với bên kia. Vì vậy, phần này đã hoàn tất, đã thiết lập tính năng đa tiến trình và giao tiếp hai chiều, tuy nhiên vẫn cần thiết một môi trường tương tác giữa hai tiến trình gọi là C2 (bảng điều khiển) tại mục `5.2.4`.
+Do đó, việc đóng tại tiến trình con, không có nghĩa cha sẽ tự động đóng. Có thể hiểu đơn giản, cho một ống hai đầu đọc và ghi, bên này làm việc với đầu đọc sẽ mở, còn nếu đã hoàn tất quá trình thì tắt, tương tự với bên kia. Vì vậy, phần này đã hoàn tất, đã thiết lập tính năng đa tiến trình và giao tiếp hai chiều, tuy nhiên vẫn cần thiết một môi trường tương tác giữa hai tiến trình gọi là Bidirectional I/O relay (rơ-le nhập xuất hai chiều) tại mục `5.2.4`.
 
-#### 5.2.4 C2 giao tiếp với chương trình mục tiêu
+#### 5.2.4 Bidirectional I/O relay giao tiếp với chương trình mục tiêu
 
-Nối tiếp mục trước, phần này cho việc xây dựng một bảng điều khiển giao tiếp giữ hai tiến trình, nó quan trọng vì khi giả sử chúng tôi khai thác thành công chương trình mục tiêu, một câu hỏi đặt ra là "điều gì giúp liên lạc được khi đã vào `/bin/sh`?". Do đó, có một bảng điều khiển khi thực hiện bài này là điều vô cùng quan trọng và cần thiết, để làm được điều đó trước hết chúng tôi cần phải hiểu rõ các API và nguyên liệu có sẵn trong hệ thống chẳng hạn như các hàm thuộc nhóm `FD`, `select()`. Trong đó:
+Nối tiếp mục trước, phần này cho việc xây dựng một bidirectional I/O relay hay gọi cách khác là bảng điều khiển giao tiếp giữ hai tiến trình, nó quan trọng vì khi giả sử chúng tôi khai thác thành công chương trình mục tiêu, một câu hỏi đặt ra là "điều gì giúp liên lạc được khi đã vào `/bin/sh`?". Do đó, có một bảng điều khiển khi thực hiện bài này là điều vô cùng quan trọng và cần thiết, để làm được điều đó trước hết chúng tôi cần phải hiểu rõ các API và nguyên liệu có sẵn trong hệ thống chẳng hạn như các hàm thuộc nhóm `FD`, `select()`. Trong đó:
 - Các hàm thuộc nhóm `FD` bao gồm:
   + `FD_ZERO()`: xóa toàn bộ FD khỏi tập hợp.
   + `FD_SET()`: thêm một file descriptor vào tập hợp.
@@ -617,7 +617,7 @@ các hàm thuộc nhóm `FD` luôn làm việc với một biến được khai 
 
 ```c
 fd_set fds;
-char temp[1000];
+char temp[1000]; //biến chứa chuỗi nhập đầu vào.
 
 while(1){
 	FD_ZERO(&fds);
@@ -627,15 +627,15 @@ while(1){
 	if(select(pipefd_out[0] + 1, &fds, NULL, NULL, NULL) < 0) break;
 	
 	if(FD_ISSET(0,&fds)){
-		int n = read(0,temp,sizeof(temp));
+		int n = read(0,temp,sizeof(temp)); //đọc từ bàn phím cấp vào biến temp.
 		if(n <= 0) break;
-		write(pipefd_in[1],temp,n);
+		write(pipefd_in[1],temp,n); //ghi nội dung vào tiến trình con. Truyền vào chương trình mục tiêu.
 	}
 
 	if(FD_ISSET(pipefd_out[0], &fds)){
-		int n = read(pipefd_out[0],temp,sizeof(temp));
+		int n = read(pipefd_out[0],temp,sizeof(temp)); //đọc nội dung của chương trình mục tiêu lưu vào temp.
 		if(n <= 0) break;
-		write(0,temp,n);
+		write(0,temp,n); //ghi nội dung ấy ra màn hình terminal.
 	}
 
 } 
@@ -652,3 +652,9 @@ while(1){
 	return 0;
 }
 ```
+
+khép lại đoạn mã, chúng tôi sẽ giải thích lý do `waitpid()` đặt dưới cùng của chương trình khai thác. Tại mục [5.2.3](#5.2.3-đa-tiến-trình-và-bidirectional-pipe-với-fork-và-execl), hàm này dùng để thu hồi tiến trình con, đặt chúng như thế vì khi khởi tạo hai tiến trình, cha phụ trách cả bảng điều khiển, nếu thu hồi ngay tại sau hàm điều kiện hoặc `execl()`, thì sẽ không có tiến trình nào để gửi/nhận phù hợp, khi đó sẽ bị lỗi.
+
+#### 5.2.5 Lắp ráp thành một tập lệnh khai thác hoàn chỉnh
+
+Từ các đoạn
