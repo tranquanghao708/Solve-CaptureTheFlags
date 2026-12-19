@@ -26,11 +26,10 @@
     - [5.2.3 Đa tiến trình và bidirectional pipe với `fork()` và `execl()`](#5.2.3-đa-tiến-trình-và-bidirectional-pipe-với-fork-và-execl)
     - [5.2.4 Bidirectional I/O relay giao tiếp với chương trình mục tiêu](#524-bidirectional-io-relay-giao-tiếp-với-chương-trình-mục-tiêu)
     - [5.2.5 Lắp ráp thành một tập lệnh khai thác hoàn chỉnh](#525-lắp-ráp-thành-một-tập-lệnh-khai-thác-hoàn-chỉnh)
-- 6.Khai thác và kết quả
-  - 6.1 Chạy mã khai thác và cấu hình
-  - 6.2 Kết quả
-- 7.Tổng kết
-- 8.Tài liệu tham khảo
+- [6.Khai thác và kiểm chứng](#6khai-thác-và-kiểm-chứng)
+  - [6.1 Chạy mã, kiểm chứng và kết quả](#61-chạy-mã-kiểm-chứng-và-kết-quả)
+- [7.Tổng kết](#7tổng-kết)
+- [8.Tài liệu tham khảo](#8tài-liệu-tham-khảo)
 
 ---
 
@@ -45,6 +44,11 @@
 - [Hình 4.4b: kết quả trích xuất địa chỉ null-byte dùng làm vùng nhớ tạm](#hinh-4-4-ket-qua-trich-xuat-dia-chi-nullbyte-dung-lam-vung-nho-tam)
 - [Hình 4.5.2: kết quả trích xuất địa chỉ Gadget ret](#hinh-4-5-2-ket-qua-trich-xuat-dia-chi-gadget-ret)
 - [Hình 5.2.1: sử dụng `objdump` để dịch ngược và xác định giá trị giới hạn trong bộ đệm](#hinh-5-2-1-su-dung-objdump-de-dich-nguoc-va-xac-dinh-gia-tri-gioi-han-trong-bo-dem)
+- [Hình 6.1a: khởi chạy đoạn mã khai thác](#hinh-6-1-chay-doan-ma-khai-thac)
+- [Hình 6.1b: attach pid của tiến trình qua GDB/pwndbg](#hinh-6-1-attach-pid-gdb)
+- [Hình 6.1c: continuing chương trình mục tiêu trong GDB/pwndbg](#hinh-6-1-continuing-program)
+- [Hình 6.1d: chương trình đã vào shell sau khi nhập /bin/sh](#hinh-6-1-nhap-bin-sh)
+- [Hình 6.1e: tiến trình đã thoát ra khỏi môi trường debug trong GDB/Pwndbg](#hinh-6-1-chuong-trinh-thoat-ra-trong-gdb)
 
 ---
 
@@ -782,3 +786,77 @@ int main(void){
 ```
 
 như thế, chúng tôi đã có một kịch bản khai thác. Do đó mục gia công đã hoàn tất, cuối cùng là biên dịch và kiểm chứng với GDB/pwndbg tại chương tiếp theo.
+
+---
+
+## 6.Khai thác và kiểm chứng
+### 6.1 Chạy mã, kiểm chứng và kết quả
+
+Đây là phần quan trọng nhất, chúng tôi sẽ biên dịch và khởi chạy đoạn mã, đồng thời lấy PID được in ra của tiến trình con attach vào GDB/pwndbg để theo dõi luồng thực thi.
+
+> gcc -o xpl_bof4 xpl_bof4.c
+
+<a id="hinh-6-1-chay-doan-ma-khai-thac"></a>
+<p align="center">
+	<img src="image/image9.png">
+</p>
+<p align="center">
+	<b>Hình 6.1a: khởi chạy đoạn mã khai thác.</b>
+</p>
+
+Như trong hình, chúng tôi đã đánh dấu PID bằng ô vuông, nó sẽ được attach vào GDB bằng lệnh:
+
+> sudo gdb -q -p 7206 # lưu ý, chạy với sudo để ptrace có quyền debug PID của tiến trình khác.
+
+<a id="hinh-6-1-attach-pid-gdb"></a>
+<p align="center">
+	<img src="image/image10.png">
+</p>
+<p align="center">
+	<b>Hình 6.1b: attach pid của tiến trình qua GDB/pwndbg.</b>
+</p>
+
+kết quả sau khi attach cho thấy, chương trình đang dừng tại hàm chờ bàn phím nhập vào một giá trị nào đó tại `<__stdio_read+99> `. Vì vậy, bảng điều khiển trong mã khai thác hiển thị đầu ra của chương trình mục tiêu yêu cầu chúng tôi nhập vào bất cứ điều gì ngay sau chuỗi `Say something:`. Do đó, trước khi nhập vào, chúng tôi cần continuing chương trình trước:
+
+<a id="hinh-6-1-continuing-program"></a>
+<p align="center">
+	<img src="image/image10.png">
+</p>
+<p align="center">
+	<b>Hình 6.1c: continuing chương trình mục tiêu trong GDB/pwndbg.</b>
+</p>
+
+đây là bước cần thiết, vì nếu không continuing, hàm sẽ không được thực thi và khi nhập vào chương trình mục tiêu sẽ không phản ứng gì vì vốn đã bị tạm dừng bởi GDB/pwndbg. Kế tiếp, chúng tôi sẽ nhập `/bin/sh` vào khi nó đang đọc:
+
+<a id="hinh-6-1-nhap-bin-sh"></a>
+<p align="center">
+	<img src="image/image10.png">
+</p>
+<p align="center">
+	<b>Hình 6.1d: chương trình đã vào shell sau khi nhập /bin/sh.</b>
+</p>
+
+kết quả cuối cùng cho thấy, chương tình đã vào shell và chạy được lệnh. Chúng tôi xem trong GDB/pwndbg, nó đã thoát ra do tiến trình đã khởi chạy `/bin/sh`:
+
+<a id="hinh-6-1-chuong-trinh-thoat-ra-trong-gdb"></a>
+<p align="center">
+	<img src="image/image10.png">
+</p>
+<p align="center">
+	<b>Hình 6.1e: tiến trình đã thoát ra khỏi môi trường debug trong GDB/Pwndbg.</b>
+</p>
+
+như thế, bài này đã hoàn tất quá trình khai thác và đưa ra kết quả đúng như kỳ vọng.
+
+---
+
+## 7.Tổng kết
+
+Bài này đã hoàn tất, phần cuối cùng chúng tôi muốn nói đến về kỹ thuật ROPchain dạng này được sử dụng để vượt qua cơ chế chống thực thi trên ngăn xếp (NX), khi ấy không thể dùng các đoạn tải trọng trên đó để thực hiện mục đích tấn công. Tuy nhiên, cũng không phải dựa dẩm vào nó mà tin rằng chương trình đã an toàn, khi đoạn mã lập trình của nhà phát triển viết nên vốn có lỗi từ gốc thì sớm muộn chúng sẽ bị khai thác, có nhiều cơ chế bảo mật nhị phân không có nghĩa đã an toàn về mọi phía. Bản báo cáo này được viết nên cho mục đích học tập và được thực hiện trong môi trường cho phép, bài thử nghiệm, chúng tôi không khuyến khích đem kỹ thuật làm những chuyện phi pháp - vượt ranh giới đạo đức.
+
+---
+
+## 8.Tài liệu tham khảo
+
+- [[Cơ bản] Bài 4: Buffer Overflow - ROPchain](https://www.youtube.com/watch?v=3pDpTyCVNQs)
+- [rop-chaining-return-oriented-programming by ired team](https://www.ired.team/offensive-security/code-injection-process-injection/binary-exploitation/rop-chaining-return-oriented-programming)
