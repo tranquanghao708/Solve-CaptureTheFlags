@@ -10,6 +10,12 @@
   - 3.3 Cấu trúc chuỗi của Ret2shellcode trong trường hợp này
   - 3.4 Stack như thế nào khi cấu trúc ấy được thực thi?
 - 4.Phân tích và lỗ hổng trong chương trình mục tiêu
+  - 4.1 Kiểm tra cơ chế bảo mật thông qua checksec
+  - 4.2 Tổng quan, khám phá sơ qua với decompiler Ghidra
+  - 4.3 Phân tích tĩnh hợp ngữ thông qua static assembler Ghidra
+  - 4.4 Phân tích động trên GDB
+    - 4.4.1 Kiểm thử lỗi rò rỉ bộ nhớ
+    - 4.4.2 Kiểm thử lỗi tràn bộ đệm
 - 5.Gia công mã khai thác
   - 5.1 Khởi tạo tiến trình con và bidirectional I/O
   - 5.2 Cơ chế tự động điền tham số
@@ -39,14 +45,15 @@ Bản báo cáo này giải thích các cơ chế và cách thức khai thác b�
 | Debugger | `GNU gdb (GDB) 18.1` và `Pwndbg: 2026.02.18 build: 80b8096ee (Linux), Python: 3.14.10 (main, Nov 4 2026, 18:21:50) [GCC 16.2.1 20260810]` |
 | Disassembler | `Ghidra version 12.2, java version 27.0.1.1` |
 | Binary Format | ELF64 |
-| Compiler | Không xác định |
+| Compiler | `GCC: (Ubuntu 9.4.0-1ubuntu1~20.04.1) 9.4.0` (Thận trọng) |
+| Ngày biên dịch | Không xác định |
 | Security Analysis | `checksec version 3.2.0 (Built on 2026-06-21T19:27:36Z from Git SHA c8afc72)` |
 | Target Binary | `bof6` |
 | Sha256sum | `18b9df99c62d06b4ada38ca9b0ca67cff1b7b6a42a19e7539868fdc95d050720` |
 
 > Các công cụ và kernel được sử dụng là phiên bản tại thời điểm thực hiện (tháng 12/2026).
 
-các thông tin không xác định, chúng tôi đã tải bài nhị phân trên mạng và không rõ mã nguồn và trình biên dịch tại đó như thế nào. Các thông tin đã được liệt kê chính là môi trường đã giải bài nhị phân ấy.
+các thông tin không xác định, chúng tôi đã tải bài nhị phân trên mạng và không rõ mã nguồn và trình biên dịch tại đó như thế nào. Các thông tin đã được liệt kê chính là môi trường đã giải bài nhị phân ấy. Lưu ý, Compiler là phiên bản được đọc tại `readelf -n` dump từ section `.comment`, nơi GCC, Clang hoặc Rustc thường ghi chuỗi phiên bản.
 
 ---
 
@@ -88,6 +95,8 @@ RBP-16   │    Variables   │  ───╯
          └────────────────┘        kể từ địa chỉ của buffer cao
                                    dần tùy vào độ dài của shellcode.
 ```
+
+như thế, khi cấu trúc được thực thi, chương trình sẽ gọi vào địa chỉ trỏ đến vùng chứa shellcode thông qua lỗi tràn bộ đệm.
 
 ---
 
