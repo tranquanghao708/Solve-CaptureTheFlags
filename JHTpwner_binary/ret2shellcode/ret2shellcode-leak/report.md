@@ -7,10 +7,16 @@
 - 3.Tổng quan
   - 3.1 Ret2shellcode cần leak là gì?
   - 3.2 Vì sao bài này lại cần đến việc leak địa chỉ của ngăn xếp?
-  - 3.3 Cấu trúc của Ret2shellcode trong trường hợp này
+  - 3.3 Cấu trúc chuỗi của Ret2shellcode trong trường hợp này
   - 3.4 Stack như thế nào khi cấu trúc ấy được thực thi?
 - 4.Phân tích và lỗ hổng trong chương trình mục tiêu
 - 5.Gia công mã khai thác
+  - 5.1 Khởi tạo tiến trình con và bidirectional I/O
+  - 5.2 Cơ chế tự động điền tham số
+  - 5.3 Cung cấp padding và lấy địa chỉ leak
+  - 5.4 Tính toán địa chỉ và gia công tải trọng khai thác
+  - 5.5 Gửi payload và khởi tạo bidirectional I/O relay giao tiếp với chương trình mục tiêu
+  - 5.6 Lắp ráp thành mã khai thác hoàn chỉnh
 - 6.Khai thác, kiểm chứng và kết quả
 - 7.Tổng kết
 - 8.Tài liệu tham khảo
@@ -51,9 +57,30 @@ Ret2shellcode cần leak trong trường hợp này là việc dựa vào lỗ h
 
 ### 3.2 Vì sao bài này lại cần đến việc leak địa chỉ của ngăn xếp?
 
-Vì cơ chế làm rối địa chỉ. Cụ thể, do các con trỏ/thanh ghi CPU trỏ tới vùng nhớ (stack, heap, thư viện, binary) nên chúng sẽ bị làm rối địa chỉ bởi cơ chế ASLR trên linux.
+Vì cơ chế làm rối địa chỉ. Cụ thể, do các con trỏ/thanh ghi CPU trỏ tới vùng nhớ (stack, heap, thư viện, binary) nên chúng sẽ bị làm rối địa chỉ bởi cơ chế ASLR trên linux. Do đó, khi truy cập vào các địa chỉ ấy mà không leak để tính ngược lại thì sẽ bị thất bại nếu khai thác trong đợt chạy chương trình tiếp theo.
 
-### 3.3 Cấu trúc của Ret2shellcode trong trường hợp này
+### 3.3 Cấu trúc chuỗi của Ret2shellcode trong trường hợp này
+
+Cấu trúc của Ret2shellcode là đưa shellcode vào đầu tiên của chuỗi, kế tiếp là padding, cuối cùng là địa chỉ trỏ đến shellcode ấy (trong trường hợp này, địa chỉ đã được tính lại sau khi leak):
+
+```
+|-----------|---------|------------------------------|
+| Shellcode | Padding | Virtual address to shellcode |
+|-----------|---------|------------------------------|
+```
+
+cơ chế này cho mục đích cấp shellcode lên một vùng nhớ, padding làm tràn buffer rồi đến return address của stack layout và truy cập địa chỉ đã được tính trỏ đến shellcode rồi thực thi.
+
+### 3.4 Stack như thế nào khi cấu trúc ấy được thực thi?
+
+sau khi cấu trúc được thực thi, minh họa nó sẽ như sau:
+
+```
+|
+|
+|
+|
+```
 
 ---
 
