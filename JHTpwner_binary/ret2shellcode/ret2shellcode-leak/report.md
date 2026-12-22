@@ -32,6 +32,7 @@
 ## 1.Danh mục hình ảnh
 
 - [Hình 4.1: kiểm tra cơ chế bảo mật trong chương trình thông qua checksec](#hinh-4-1-kiemtracochebaomattrongchuongtrinhthongquachecksec)
+- [Hình 4.2: khám phá sơ qua với decompiler Ghidra](#hinh-4-2-khamphasoquavoidecompilerghidra)
 
 ---
 
@@ -109,7 +110,9 @@ như thế, khi cấu trúc được thực thi, chương trình sẽ gọi vào
 
 <a id="hinh-4-1-kiemtracochebaomattrongchuongtrinhthongquachecksec"></a>
 <p align="center">
+	<kbd>
 	<img src="image/image0.png">
+	</kbd>
 </p>
 <p align="center">
 	<b>Hình 4.1: kiểm tra cơ chế bảo mật trong chương trình thông qua checksec.</b>
@@ -124,3 +127,15 @@ kết quả cho thấy:
 Như thế, khi biên dịch chương trình không có các cờ bảo vệ quan trọng cũng đồng nghĩa sự giảm đi đáng kể tính bảo mật của chương trình, tuy nhiên thiếu các cơ chế ấy không có nghĩa chương trình có lỗ hổng, điều này còn phụ thuộc vào tính lập trình của developer trước khi biên dịch. Nên chúng tôi cần phân tích sâu vào các cơ chế bên trong nó.
 
 ### 4.2 Tổng quan, khám phá sơ qua với decompiler Ghidra
+
+Phần này, chúng tôi sẽ xem sơ qua trước cách thức chương trình mục tiêu hoạt động thế nào, để định nghĩa lại và giúp các hướng đi khác trở nên ý nghĩa hơn:
+
+<a id="hinh-4-2-khamphasoquavoidecompilerghidra"></a>
+<p align="center">
+	<kbd>
+	<img src="image/image1.png">
+	</kbd>
+</p>
+<p align="center">
+	<b>Hình 4.2: khám phá sơ qua với decompiler Ghidra.</b>
+</p>
