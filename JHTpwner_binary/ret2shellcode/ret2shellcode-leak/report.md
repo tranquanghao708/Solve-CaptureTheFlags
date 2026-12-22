@@ -65,7 +65,7 @@ Cấu trúc của Ret2shellcode là đưa shellcode vào đầu tiên của chu�
 
 ```
 ┌───────────┬─────────┬──────────────────────────────┐
-| Shellcode | Padding | Virtual address to shellcode |
+│ Shellcode │ Padding │ Virtual address to shellcode │
 └───────────┴─────────┴──────────────────────────────┘
 ```
 
@@ -77,14 +77,14 @@ sau khi cấu trúc được thực thi, minh họa nó sẽ như sau:
 
 ```
          ┌────────────────┐
-RBP+8    | Return address |  <──┐ (địa chỉ của vùng bộ nhớ đã leak
-         ├────────────────┤     |  và tính toán trỏ đến shellcode)
-RBP      |    Saved RBP   |     |
-         ├────────────────┤     | (Padding đến return address)
-RBP-8    |     Canary     |     |
-         ├────────────────┤     |
-RBP-16   |    Variables   |  ───┘
-         |    buffer      | <----- Shellcode sẽ được lưu ở đây
+RBP+8    │ Return address │  <──╮ (địa chỉ của vùng bộ nhớ đã leak
+         ├────────────────┤     │  và tính toán trỏ đến shellcode)
+RBP      │    Saved RBP   │     │
+         ├────────────────┤     │ (Padding đến return address)
+RBP-8    │     Canary     │     │
+         ├────────────────┤     │
+RBP-16   │    Variables   │  ───╯
+         │    buffer      │ <──── Shellcode sẽ được lưu ở đây
          └────────────────┘        kể từ địa chỉ của buffer cao
                                    dần tùy vào độ dài của shellcode.
 ```
