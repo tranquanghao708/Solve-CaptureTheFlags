@@ -31,6 +31,8 @@
 
 ## 1.Danh mục hình ảnh
 
+- [Hình 4.1: kiểm tra cơ chế bảo mật trong chương trình thông qua checksec](#hinh-4-1-kiemtracochebaomattrongchuongtrinhthongquachecksec)
+
 ---
 
 ## 2.Lời nói đầu
@@ -101,3 +103,24 @@ như thế, khi cấu trúc được thực thi, chương trình sẽ gọi vào
 ---
 
 ## 4.Phân tích và lỗ hổng trong chương trình mục tiêu
+### 4.1 Kiểm tra cơ chế bảo mật thông qua checksec
+
+Đầu tiên, chúng tôi cần kiểm tra chương trình có những cơ chế bảo mật gì thông qua checksec:
+
+<a id="hinh-4-1-kiemtracochebaomattrongchuongtrinhthongquachecksec"></a>
+<p align="center">
+	<img src="image/image0.png">
+</p>
+<p align="center">
+	<b>Hình 4.1: kiểm tra cơ chế bảo mật trong chương trình thông qua checksec.</b>
+</p>
+
+kết quả cho thấy:
++ `No canary found`: Tất cả hàm không có canary.
++ `NX unknown - GNU_STACK missing`: Cho phép thực thi trên stack.
++ `No PIE (0x400000)`: Cấu trúc nội bộ trong chương trình được biên dịch và thiết kế không tương thích để làm rối địa chỉ.
++ `No Stripped`: Không xóa symbol sau khi biên dịch.
+
+Như thế, khi biên dịch chương trình không có các cờ bảo vệ quan trọng cũng đồng nghĩa sự giảm đi đáng kể tính bảo mật của chương trình, tuy nhiên thiếu các cơ chế ấy không có nghĩa chương trình có lỗ hổng, điều này còn phụ thuộc vào tính lập trình của developer trước khi biên dịch. Nên chúng tôi cần phân tích sâu vào các cơ chế bên trong nó.
+
+### 4.2 Tổng quan, khám phá sơ qua với decompiler Ghidra
