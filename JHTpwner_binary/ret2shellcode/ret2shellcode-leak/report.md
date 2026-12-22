@@ -137,5 +137,34 @@ Phần này, chúng tôi sẽ xem sơ qua trước cách thức chương trình 
 	</kbd>
 </p>
 <p align="center">
-	<b>Hình 4.2: khám phá sơ qua với decompiler Ghidra.</b>
+	<b>Hình 4.2a: khám phá sơ qua với decompiler Ghidra.</b>
 </p>
+
+Đầu tiên là hàm `init()`, có chức năng vùng nhớ đệm, chúng tôi bỏ qua nó vì không phải mục tiêu chính. Kế tiếp là một vòng lặp vô hạn và tham số tùy chọn, nếu đúng `1` hoặc `2` thì gọi hàm tương ứng, không thì thoát vòng lặp lẫn chương trình. Chúng tôi sẽ khám phá thêm bên trong hai hàm ấy là gì:
+
+<a id="hinh-4-2-khamphasoquavoidecompilerghidra"></a>
+
+<table>
+<tr>
+<td>
+<p align="center">
+	<kbd>
+	<img src="image/image2.png">
+	</kbd>
+</p>
+<p align="center">
+	<b>Hình 4.2b: khám phá hàm get_name().</b>
+</p>
+</td>
+<td>
+<p align="center">
+	<kbd>
+	<img src="image/image3.png">
+	</kbd>
+</p>
+<p align="center">
+	<b>Hình 4.2c: khám phá hàm get_wish().</b>
+</p>
+</td>
+</tr>
+</table>
