@@ -64,9 +64,9 @@ Vì cơ chế làm rối địa chỉ. Cụ thể, do các con trỏ/thanh ghi C
 Cấu trúc của Ret2shellcode là đưa shellcode vào đầu tiên của chuỗi, kế tiếp là padding, cuối cùng là địa chỉ trỏ đến shellcode ấy (trong trường hợp này, địa chỉ đã được tính lại sau khi leak):
 
 ```
-┌-----------┬---------┬------------------------------┐
+┌───────────┬─────────┬──────────────────────────────┐
 | Shellcode | Padding | Virtual address to shellcode |
-└-----------┴---------┴------------------------------┘
+└───────────┴─────────┴──────────────────────────────┘
 ```
 
 cơ chế này cho mục đích cấp shellcode lên một vùng nhớ, padding làm tràn buffer rồi đến return address của stack layout và truy cập địa chỉ đã được tính trỏ đến shellcode rồi thực thi.
@@ -76,16 +76,16 @@ cơ chế này cho mục đích cấp shellcode lên một vùng nhớ, padding 
 sau khi cấu trúc được thực thi, minh họa nó sẽ như sau:
 
 ```
-         ┌----------------┐
-RBP+8    | Return address |  <--┐ (địa chỉ của vùng bộ nhớ đã leak
-         ├----------------┤     |  và tính toán trỏ đến shellcode)
+         ┌────────────────┐
+RBP+8    | Return address |  <──┐ (địa chỉ của vùng bộ nhớ đã leak
+         ├────────────────┤     |  và tính toán trỏ đến shellcode)
 RBP      |    Saved RBP   |     |
-         ├----------------┤     | (Padding đến return address)
+         ├────────────────┤     | (Padding đến return address)
 RBP-8    |     Canary     |     |
-         ├----------------┤     |
-RBP-16   |    Variables   |  ---┘
+         ├────────────────┤     |
+RBP-16   |    Variables   |  ───┘
          |    buffer      | <----- Shellcode sẽ được lưu ở đây
-         └----------------┘        kể từ địa chỉ của buffer cao
+         └────────────────┘        kể từ địa chỉ của buffer cao
                                    dần tùy vào độ dài của shellcode.
 ```
 
