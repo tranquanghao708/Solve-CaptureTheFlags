@@ -245,4 +245,6 @@ thoáng qua chỉ là một chuỗi ASCII đọc từ little endian bình thư�
 	<b>Hình 4.3.1c: đọc sâu với lệnh x/s để phát hiện thông tin rò rỉ.</b>
 </p>
 
-kết quả cho thấy, có một ký tự `\a` sau chuỗi được nhập vào, chuỗi ấy thuộc về địa chỉ stack cao hơn một bậc, gọi là dữ liệu đã leak được từ lỗi OOB. Do đó, lại có một câu hỏi `"vì sao sau khi nhập vào, các thanh ghi được cung cấp địa chỉ trỏ đến chuỗi ASCII ấy, nhưng khi GDB hiện ra lại như thể không leak được gì?"`
+kết quả cho thấy, có một ký tự `\a`[^bel] sau chuỗi được nhập vào, chuỗi ấy thuộc về địa chỉ stack cao hơn một bậc, gọi là dữ liệu đã leak được từ lỗi OOB. Do đó, lại có một câu hỏi `"vì sao sau khi nhập vào, các thanh ghi được cung cấp địa chỉ trỏ đến chuỗi ASCII ấy, nhưng khi GDB hiện ra lại như thể không leak được gì?"`
+
+[^bel]: BEL (Bell) là ký tự điều khiển ASCII có giá trị `0x07`.
