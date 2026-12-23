@@ -6,20 +6,19 @@
 
 **mục lục**
 
-- 1.Danh mục hình ảnh
-- 2.Lời nói đầu
-- 3.Tổng quan
-  - 3.1 Ret2shellcode cần leak là gì?
-  - 3.2 Vì sao bài này lại cần đến việc leak địa chỉ của ngăn xếp?
-  - 3.3 Cấu trúc chuỗi của Ret2shellcode trong trường hợp này
-  - 3.4 Stack như thế nào khi cấu trúc ấy được thực thi?
-- 4.Phân tích và lỗ hổng trong chương trình mục tiêu
-  - 4.1 Kiểm tra cơ chế bảo mật thông qua checksec
-  - 4.2 Tổng quan, khám phá sơ qua với decompiler Ghidra
-  - 4.3 Phân tích tĩnh hợp ngữ thông qua static assembler Ghidra
-  - 4.4 Phân tích động trên GDB
-    - 4.4.1 Kiểm thử lỗi rò rỉ bộ nhớ
-    - 4.4.2 Kiểm thử lỗi tràn bộ đệm
+- [1.Danh mục hình ảnh](#1danh-mục-hình-ảnh)
+- [2.Lời nói đầu](#2lời-nói-đầu)
+- [3.Tổng quan](#3tổng-quan)
+  - [3.1 Ret2shellcode cần leak là gì?](#31-ret2shellcode-cần-leak-là-gì)
+  - [3.2 Vì sao bài này lại cần đến việc leak địa chỉ của ngăn xếp?](#32-vì-sao-bài-này-lại-cần-đến-việc-leak-địa-chỉ-của-ngăn-xếp)
+  - [3.3 Cấu trúc chuỗi của Ret2shellcode trong trường hợp này](#33-cấu-trúc-chuỗi-của-ret2shellcode-trong-trường-hợp-này)
+  - [3.4 Stack như thế nào khi cấu trúc ấy được thực thi?](#34-stack-như-thế-nào-khi-cấu-trúc-ấy-được-thực-thi)
+- [4.Phân tích và lỗ hổng trong chương trình mục tiêu](#4phân-tích-và-lỗ-hổng-trong-chương-trình-mục-tiêu)
+  - [4.1 Kiểm tra cơ chế bảo mật thông qua checksec](#41-kiểm-tra-cơ-chế-bảo-mật-thông-qua-checksec)
+  - [4.2 Tổng quan, khám phá sơ qua với decompiler Ghidra](#42-tổng-quan-khám-phá-sơ-qua-với-decompiler-ghidra)
+  - [4.3 Phân tích động trên GDB](#43-phân-tích-động-trên-gdb)
+    - [4.3.1 Kiểm thử lỗi rò rỉ bộ nhớ](#431-kiểm-thử-lỗi-rò-rỉ-bộ-nhớ)
+    - 4.3.2 Kiểm thử lỗi tràn bộ đệm
 - 5.Gia công mã khai thác
   - 5.1 Khởi tạo tiến trình con và bidirectional I/O
   - 5.2 Cơ chế tự động điền tham số
@@ -187,4 +186,63 @@ read(0,local_58,0x50); // 0x50 dịch ra cơ số 10 là 80.
 
 về căn bản, một mảng khai báo `local_58[80]` thì chỉ truy cập đúng `80` phần tử tính theo quy tắc từ 0 đến 79, do đó liên hệ với đoạn mã của hàm `get_name()` đọc giá trị vào mảng lại cho phép truy cập từ 0 đến 80, dư 1 phần tử. Điều này có thể leak được các giá trị ngoài chương tình mục tiêu. Tiếp theo đến hàm `get_wish()` lại có thêm một lỗi tràn bộ đệm, cụ thể bên trong được cấp phát một vùng nhớ có giới hạn `512` byte, tuy nhiên khi dùng tính năng đọc thông qua API `read()` lại cho phép cung cấp lên đến `0x220` tương đương `544` byte, dư tận 32 byte.
 
-Do đó chúng tôi đã phát hiện hai lỗ hổng riêng lẻ tại mỗi hàm trong chương trình. Ngoài ra, kết hợp với các cơ chế bảo mật bị tắt nên sẽ tạo điều kiện tấn công tốt và dễ dàng hơn lại là một lỗ hổng lớn liền kề.
+Do đó chúng tôi đã phát hiện hai lỗ hổng riêng lẻ tại mỗi hàm trong chương trình. Ngoài ra, kết hợp với các cơ chế bảo mật bị tắt nên sẽ tạo điều kiện tấn công tốt và dễ dàng hơn lại là một lỗ hổng lớn liền kề. Vậy nên, tổng quan sơ qua thì đây khả năng là một chương trình yêu cầu người dùng nhập vào tham số để tùy chọn/tên-tuổi bình thường và đầy rủi ro, nhưng để đảm bảo có cái nhìn sâu sắc hơn, chúng tôi sẽ phân tích động hai lỗi này thông qua GDB.
+
+### 4.3 Phân tích động trên GDB
+#### 4.3.1 Kiểm thử lỗi rò rỉ bộ nhớ
+
+Phần này, chúng tôi sẽ phân tích hàm `get_name()` về lỗi OOB cho mục đích xem cách nó leak địa chỉ ra như thế nào. Đầu tiên, chúng tôi breakpoint tại instruction call API `read()` của nó:
+
+<a id="hinh-431-break1"></a>
+
+<p align="center">
+	<kbd>
+	<img src="image/image4.png">
+	</kbd>
+</p>
+<p align="center">
+	<b>Hình 4.3.1a: breakpoint API read() của hàm get_name().</b>
+</p>
+
+kết quả trên cho thấy GDB đang dừng tại điểm breakpoint, có thể xem thêm backtrace dưới cùng để biết thêm về đường đi của chương trình (hiện tại nó đang ở hàm `get_name()`). Tiếp theo, chúng tôi tiến hành `ni` cho nó được thực thi và thực hiện gửi một chuỗi vào để theo dõi sự kiện rò rỉ bộ nhớ, cụ thể sẽ gửi `1234567\n` (`\n` là xuống dòng sau khi enter, thường sẽ được gửi kèm):
+
+<a id="hinh-431-send1"></a>
+
+<p align="center">
+	<kbd>
+	<img src="image/image5.png">
+	</kbd>
+</p>
+<p align="center">
+	<b>Hình 4.3.1b: gửi chuỗi và theo dõi sự kiện rò rỉ.</b>
+</p>
+
+dựa vào kết quả, chúng tôi phân tích sau khi gửi một chuỗi, cả thanh ghi RSP lẫn RSI đều được thay đổi có giá trị là thứ vừa được đưa vào. Để ý kỹ:
+
+```
+     ('1234567\n')
+───────────┴─────────────
+0x a 37 36 35 34 33 32 31
+   │           │  │  │  └───────── (mã ASCII của số 1)
+   │           │  │  └──────────── (mã ASCII của số 2)
+   │           │  └─────────────── (mã ASCII của số 3)
+   │           └────────────────── (mã ASCII của số 4)
+   │                               (tương tự với 35-36)
+   │
+   └────────────────────────────── (ASCII newline "\n")
+```
+
+thoáng qua chỉ là một chuỗi ASCII đọc từ little endian bình thường, nhưng điều gì xảy ra nếu chúng tôi thực hiện đọc sâu hơn với lệnh `x/s`:
+
+<a id="hinh-431-send2"></a>
+
+<p align="center">
+	<kbd>
+	<img src="image/image6.png">
+	</kbd>
+</p>
+<p align="center">
+	<b>Hình 4.3.1c: đọc sâu với lệnh x/s để phát hiện thông tin rò rỉ.</b>
+</p>
+
+kết quả cho thấy, có một ký tự `\a` sau chuỗi được nhập vào, chuỗi ấy thuộc về địa chỉ stack cao hơn một bậc, gọi là dữ liệu đã leak được từ lỗi OOB. Do đó, lại có một câu hỏi `"vì sao sau khi nhập vào, các thanh ghi được cung cấp địa chỉ trỏ đến chuỗi ASCII ấy, nhưng khi GDB hiện ra lại như thể không leak được gì?"`
