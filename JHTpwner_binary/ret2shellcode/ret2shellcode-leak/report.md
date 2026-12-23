@@ -18,17 +18,17 @@
   - [4.2 Tổng quan, khám phá sơ qua với decompiler Ghidra](#42-tổng-quan-khám-phá-sơ-qua-với-decompiler-ghidra)
   - [4.3 Phân tích động trên GDB](#43-phân-tích-động-trên-gdb)
     - [4.3.1 Kiểm thử lỗi rò rỉ bộ nhớ](#431-kiểm-thử-lỗi-rò-rỉ-bộ-nhớ)
-    - 4.3.2 Kiểm thử lỗi tràn bộ đệm
-- 5.Gia công mã khai thác
-  - 5.1 Khởi tạo tiến trình con và bidirectional I/O
-  - 5.2 Cơ chế tự động điền tham số
-  - 5.3 Cung cấp padding và lấy địa chỉ leak
-  - 5.4 Tính toán địa chỉ và gia công tải trọng khai thác
-  - 5.5 Gửi payload và khởi tạo bidirectional I/O relay giao tiếp với chương trình mục tiêu
-  - 5.6 Lắp ráp thành mã khai thác hoàn chỉnh
-- 6.Khai thác, kiểm chứng và kết quả
-- 7.Tổng kết
-- 8.Tài liệu tham khảo
+    - [4.3.2 Kiểm thử lỗi tràn bộ đệm](#432-kiểm-thử-lỗi-tràn-bộ-đệm)
+- [5.Gia công mã khai thác](#5gia-công-mã-khai-thác)
+  - [5.1 Khởi tạo tiến trình con và bidirectional I/O](#51-khởi-tạo-tiến-trình-con-và-bidirectional-io)
+  - [5.2 Cơ chế tự động điền tham số](#52-cơ-chế-tự-động-điền-tham-số)
+  - [5.3 Cung cấp padding và lấy địa chỉ leak](#53-cung-cấp-padding-và-lấy-địa-chỉ-leak)
+  - [5.4 Tính toán địa chỉ và gia công tải trọng khai thác](#54-tính-toán-địa-chỉ-và-gia-công-tải-trọng-khai-thác)
+  - [5.5 Gửi payload và khởi tạo bidirectional I/O relay giao tiếp với chương trình mục tiêu](#55-gửi-payload-và-khởi-tạo-bidirectional-io-relay-giao-tiếp-với-chương-trình-mục-tiêu)
+  - [5.6 Lắp ráp thành mã khai thác hoàn chỉnh](#56-lắp-ráp-thành-mã-khai-thác-hoàn-chỉnh)
+- [6.Khai thác, kiểm chứng và kết quả](#6khai-thác-kiểm-chứng-và-kết-quả)
+- [7.Tổng kết](#7tổng-kết)
+- [8.Tài liệu tham khảo](#8tài-liệu-tham-khảo)
 
 ---
 
@@ -247,4 +247,16 @@ thoáng qua chỉ là một chuỗi ASCII đọc từ little endian bình thư�
 
 kết quả cho thấy, có một ký tự `\a`[^bel] sau chuỗi được nhập vào, chuỗi ấy thuộc về địa chỉ stack cao hơn một bậc, gọi là dữ liệu đã leak được từ lỗi OOB. Do đó, lại có một câu hỏi `"vì sao sau khi nhập vào, các thanh ghi được cung cấp địa chỉ trỏ đến chuỗi ASCII ấy, nhưng khi GDB hiện ra lại như thể không leak được gì?"`
 
-[^bel]: BEL (Bell) là ký tự điều khiển ASCII có giá trị `0x07`.
+#### 4.3.2 Kiểm thử lỗi tràn bộ đệm
+## 5.Gia công mã khai thác
+### 5.1 Khởi tạo tiến trình con và bidirectional I/O
+### 5.2 Cơ chế tự động điền tham số
+### 5.3 Cung cấp padding và lấy địa chỉ leak
+### 5.4 Tính toán địa chỉ và gia công tải trọng khai thác
+### 5.5 Gửi payload và khởi tạo bidirectional I/O relay giao tiếp với chương trình mục tiêu
+### 5.6 Lắp ráp thành mã khai thác hoàn chỉnh
+## 6.Khai thác, kiểm chứng và kết quả
+## 7.Tổng kết
+## 8.Tài liệu tham khảo
+
+[^bel]: BEL (Bell) là ký tự điều khiển ASCII có giá trị `0x07`, thông thường biểu diễn `\a` trong bộ nhớ. Tính năng điển hình là khi được in ra terminal hoặc console hỗ trợ, nó yêu cầu phát ra tiếng bíp/chuông ngắn hoặc nháy cảnh báo (tùy trình giả lập terminal, cấu hình âm thanh hoặc OS có bật bell hay không).
