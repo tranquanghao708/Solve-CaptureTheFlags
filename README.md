@@ -22,4 +22,6 @@ Gia công mã khai thác (nếu có) } Sau khi gia công một đoạn mã hoặ
 Khai thác và kiểm chứng kết quả } Phần kết, mục tổng kết liên hệ đến mối nguy hại
 Tổng kết                        } của chương trình có lỗi abc do xyz gây nên, rút ra 
 Tài liệu tham khảo              } bài học, lời cảnh tỉnh, khuyến cáo dành cho mục đích học tập.
+
+Cước chú  } giải thích các thuật ngữ dưới này.
 ```
