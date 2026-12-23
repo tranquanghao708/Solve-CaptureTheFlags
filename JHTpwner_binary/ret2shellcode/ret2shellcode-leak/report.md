@@ -1,5 +1,9 @@
 # Report : nghiên cứu bài ret2shellcode cần leak địa chỉ của ngăn xếp
 
+> Ngày bắt đầu viết :
+
+> Ngày hoàn thành :
+
 **mục lục**
 
 - 1.Danh mục hình ảnh
@@ -32,7 +36,9 @@
 ## 1.Danh mục hình ảnh
 
 - [Hình 4.1: kiểm tra cơ chế bảo mật trong chương trình thông qua checksec](#hinh-4-1-kiemtracochebaomattrongchuongtrinhthongquachecksec)
-- [Hình 4.2: khám phá sơ qua với decompiler Ghidra](#hinh-4-2-khamphasoquavoidecompilerghidra)
+- [Hình 4.2a: khám phá sơ qua với decompiler Ghidra](#hinh-4-2-khamphasoquavoidecompilerghidra)
+- [Hình 4.2b: khám phá hàm `get_name()`](#hinh-4-2-khamphahamgetname)
+- [Hình 4.2c: khám phá hàm `get_wish()`](#hinh-4-2-khamphahamgetwish)
 
 ---
 
@@ -142,11 +148,11 @@ Phần này, chúng tôi sẽ xem sơ qua trước cách thức chương trình 
 
 Đầu tiên là hàm `init()`, có chức năng vùng nhớ đệm, chúng tôi bỏ qua nó vì không phải mục tiêu chính. Kế tiếp là một vòng lặp vô hạn và tham số tùy chọn, nếu đúng `1` hoặc `2` thì gọi hàm tương ứng, không thì thoát vòng lặp lẫn chương trình. Chúng tôi sẽ khám phá thêm bên trong hai hàm ấy là gì:
 
-<a id="hinh-4-2-khamphasoquavoidecompilerghidra"></a>
-
 <table>
 <tr>
 <td>
+<a id="hinh-4-2-khamphahamgetname"></a>
+
 <p align="center">
 	<kbd>
 	<img src="image/image2.png">
@@ -157,6 +163,8 @@ Phần này, chúng tôi sẽ xem sơ qua trước cách thức chương trình 
 </p>
 </td>
 <td>
+<a id="hinh-4-2-khamphahamgetwish"></a>
+
 <p align="center">
 	<kbd>
 	<img src="image/image3.png">
@@ -168,3 +176,15 @@ Phần này, chúng tôi sẽ xem sơ qua trước cách thức chương trình 
 </td>
 </tr>
 </table>
+
+sau khi truy cập vào hai hàm lệnh, với `get_name()` chúng tôi phát hiện có lỗi rò rỉ truy cập quá phần tử hiện có khi khai báo một mảng (lỗi OOB - out of bound), cụ thể tại phần:
+
+```c
+char local_58 [80];
+//... code
+read(0,local_58,0x50); // 0x50 dịch ra cơ số 10 là 80.
+```
+
+về căn bản, một mảng khai báo `local_58[80]` thì chỉ truy cập đúng `80` phần tử tính theo quy tắc từ 0 đến 79, do đó liên hệ với đoạn mã của hàm `get_name()` đọc giá trị vào mảng lại cho phép truy cập từ 0 đến 80, dư 1 phần tử. Điều này có thể leak được các giá trị ngoài chương tình mục tiêu. Tiếp theo đến hàm `get_wish()` lại có thêm một lỗi tràn bộ đệm, cụ thể bên trong được cấp phát một vùng nhớ có giới hạn `512` byte, tuy nhiên khi dùng tính năng đọc thông qua API `read()` lại cho phép cung cấp lên đến `0x220` tương đương `544` byte, dư tận 32 byte.
+
+Do đó chúng tôi đã phát hiện hai lỗ hổng riêng lẻ tại mỗi hàm trong chương trình. Ngoài ra, kết hợp với các cơ chế bảo mật bị tắt nên sẽ tạo điều kiện tấn công tốt và dễ dàng hơn lại là một lỗ hổng lớn liền kề.
