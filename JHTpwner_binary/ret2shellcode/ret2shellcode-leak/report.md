@@ -1,9 +1,21 @@
 # Report : nghiên cứu bài ret2shellcode cần leak địa chỉ của ngăn xếp
 
+---
+Author: Trần Quang Hào
+date:
+categores: ["Pwnable", "Reverse engineering"]
+---
+
 **mục lục**
 
 - [1.Danh mục hình ảnh](#1danh-mục-hình-ảnh)
 - [2.Lời nói đầu](#2lời-nói-đầu)
+  - 2.1 Lý do lựa chọn đề tài
+  - 2.2 Vấn đề nghiên cứu
+  - 2.3 Mục tiêu nghiên cứu
+  - 2.4 Phạm vi nghiên cứu
+  - 2.5 Phương pháp nghiên cứu
+  - 2.6 Môi trường thực nghiệm
 - [3.Tổng quan](#3tổng-quan)
   - [3.1 Ret2shellcode cần leak là gì?](#31-ret2shellcode-cần-leak-là-gì)
   - [3.2 Vì sao bài này lại cần đến việc leak địa chỉ của ngăn xếp?](#32-vì-sao-bài-này-lại-cần-đến-việc-leak-địa-chỉ-của-ngăn-xếp)
@@ -241,7 +253,7 @@ thoáng qua chỉ là một chuỗi ASCII đọc từ little endian bình thư�
 	<b>Hình 4.3.1c: đọc sâu với lệnh x/s để phát hiện thông tin rò rỉ.</b>
 </p>
 
-kết quả cho thấy, có một ký tự `\a`[^bel] sau chuỗi được nhập vào, chuỗi ấy thuộc về địa chỉ stack cao hơn một bậc, gọi là dữ liệu đã leak được từ lỗi OOB. Do đó, lại có một câu hỏi `"vì sao sau khi nhập vào, thanh ghi trong trường hợp này được cung cấp địa chỉ trỏ đến chuỗi ASCII ấy, nhưng khi GDB hiện ra lại như thể không leak được gì?"`, câu trả lời được liệt kê rõ ràng như sau:
+kết quả cho thấy, có một ký tự `\a`[^bel] sau chuỗi được nhập vào, nó thuộc về vùng stack có địa chỉ cao hơn một bậc, gọi là dữ liệu đã leak được từ lỗi OOB. Do đó, lại có một câu hỏi `"vì sao sau khi nhập vào, thanh ghi trong trường hợp này được cung cấp địa chỉ trỏ đến chuỗi ASCII ấy, nhưng khi GDB hiện ra lại như thể không leak được gì?"`, câu trả lời được liệt kê rõ ràng như sau:
 - **Thứ nhất:** tám byte đầu tiên được hiển thị trong phần thanh ghi không bao gồm byte tiếp theo. Thế nên `\a` vắng mặt ở chú thích thanh ghi của GDB không có nghĩa là byte tương ứng không nằm trong bộ nhớ.
 - **Thứ hai:** `x/s` diễn giải dữ liệu tại địa chỉ được cung cấp như một chuỗi C kết thúc bằng byte null. Nghĩa là nó sẽ dịch cho đến khi đến null-byte thì dừng.
 
