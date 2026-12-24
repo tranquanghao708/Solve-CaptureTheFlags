@@ -93,7 +93,7 @@ Các nhận định chưa có đủ bằng chứng được trình bày dưới 
 
 ### 2.6 Môi trường thực nghiệm
 
-Bản báo cáo này giải thích các cơ chế và cách thức khai thác bài nhị phân, chúng tôi đã thực hiện điều này trong môi trường:
+Chúng tôi đã thực hiện khai thác và phân tích bài nhị phân này trong môi trường:
 
 | Môi trường | Phiên bản |
 |:-|:-|
