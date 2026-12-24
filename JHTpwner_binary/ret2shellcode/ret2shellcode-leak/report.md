@@ -179,7 +179,7 @@ kết quả cho thấy:
 + `No PIE (0x400000)`: Cấu trúc nội bộ trong chương trình được biên dịch và thiết kế không tương thích để làm rối địa chỉ.
 + `No Stripped`: Không xóa symbol sau khi biên dịch.
 
-Như thế, khi biên dịch chương trình không có các cờ bảo vệ quan trọng cũng đồng nghĩa sự giảm đi đáng kể tính bảo mật của chương trình, tuy nhiên thiếu các cơ chế ấy không có nghĩa chương trình có lỗ hổng, điều này còn phụ thuộc vào tính lập trình của developer trước khi biên dịch. Nên chúng tôi cần phân tích sâu vào các cơ chế bên trong nó.
+Như thế, khi biên dịch chương trình không có các cờ bảo vệ quan trọng cũng đồng nghĩa sự giảm đi đáng kể tính bảo mật của chương trình, tuy nhiên thiếu các cơ chế ấy không có nghĩa chương trình có lỗ hổng, điều này còn phụ thuộc vào tính lập trình của developer trước khi biên dịch. Nên chúng tôi cần phân tích sâu vào các cơ chế bên trong nó tại mục `4.2`.
 
 ### 4.2 Tổng quan, khám phá sơ qua với decompiler Ghidra
 
@@ -236,7 +236,7 @@ read(0,local_58,0x50); // 0x50 dịch ra cơ số 10 là 80.
 
 về căn bản, một mảng khai báo `local_58[80]` thì chỉ truy cập đúng `80` phần tử tính theo quy tắc từ 0 đến 79, do đó liên hệ với đoạn mã của hàm `get_name()` đọc giá trị vào mảng lại cho phép truy cập từ 0 đến 80, dư 1 phần tử. Điều này có thể leak được các giá trị ngoài chương tình mục tiêu. Tiếp theo đến hàm `get_wish()` lại có thêm một lỗi tràn bộ đệm, cụ thể bên trong được cấp phát một vùng nhớ có giới hạn `512` byte, tuy nhiên khi dùng tính năng đọc thông qua API `read()` lại cho phép cung cấp lên đến `0x220` tương đương `544` byte, dư tận 32 byte.
 
-Do đó chúng tôi đã phát hiện hai lỗ hổng riêng lẻ tại mỗi hàm trong chương trình. Ngoài ra, kết hợp với các cơ chế bảo mật bị tắt nên sẽ tạo điều kiện tấn công tốt và dễ dàng hơn lại là một lỗ hổng lớn liền kề. Vậy nên, tổng quan sơ qua thì đây khả năng là một chương trình yêu cầu người dùng nhập vào tham số để tùy chọn/tên-tuổi bình thường và đầy rủi ro, nhưng để đảm bảo có cái nhìn sâu sắc hơn, chúng tôi sẽ phân tích động hai lỗi này thông qua GDB.
+Do đó chúng tôi đã phát hiện hai lỗ hổng riêng lẻ tại mỗi hàm trong chương trình. Ngoài ra, kết hợp với các cơ chế bảo mật bị tắt nên sẽ tạo điều kiện tấn công tốt và dễ dàng hơn lại là một lỗ hổng lớn liền kề. Vậy nên, tổng quan sơ qua thì đây khả năng là một chương trình yêu cầu người dùng nhập vào tham số để tùy chọn/tên-tuổi bình thường và đầy rủi ro, nhưng để đảm bảo có cái nhìn sâu sắc hơn, chúng tôi sẽ phân tích động hai lỗi này thông qua GDB tại mục `4.3`.
 
 ### 4.3 Phân tích động trên GDB
 #### 4.3.1 Kiểm thử lỗi rò rỉ bộ nhớ
@@ -299,11 +299,12 @@ kết quả cho thấy, có một ký tự `\a`[^bel] sau chuỗi được nhậ
 - **Thứ nhất:** tám byte đầu tiên được hiển thị trong phần thanh ghi không bao gồm byte tiếp theo. Thế nên `\a` vắng mặt ở chú thích thanh ghi của GDB không có nghĩa là byte tương ứng không nằm trong bộ nhớ.
 - **Thứ hai:** `x/s` diễn giải dữ liệu tại địa chỉ được cung cấp như một chuỗi C kết thúc bằng byte null. Nghĩa là nó sẽ dịch cho đến khi đến null-byte thì dừng.
 
-Do đó, việc phát hiện các byte được leak như `\a` thông qua `x/s` không bị hạn chế bởi quy tắc diễn giải, vì thế đọc được kỹ hơn là điều khá dễ hiểu.
-
-[^bel]: BEL (Bell) là ký tự điều khiển ASCII có giá trị `0x07`, thông thường biểu diễn `\a` trong bộ nhớ. Tính năng điển hình là khi được in ra terminal hoặc console hỗ trợ, nó yêu cầu phát ra tiếng bíp/chuông ngắn hoặc nháy cảnh báo (tùy trình giả lập terminal, cấu hình âm thanh hoặc OS có bật bell hay không).
+Do đó, việc phát hiện các byte được leak như `\a` thông qua `x/s` không bị hạn chế bởi quy tắc diễn giải, vì thế đọc được kỹ hơn là điều khá dễ hiểu. Vậy nên, phần này đã được làm rõ, hàm có lỗi OOB và làm rò rỉ được các giá trị tùy thuộc vào độ dài của payload cung cấp vào và có thể được tính toán để leak các giá trị mong muốn trong phạm vi giới hạn của vùng nhớ đệm bên trong nó. Tiếp theo chúng tôi sẽ phân tích thêm lỗi tràn bộ đệm trong hàm `get_wish()` để xem hiện tượng có thể xảy ra tại mục `4.3.2`.
 
 #### 4.3.2 Kiểm thử lỗi tràn bộ đệm
+
+Phần này sẽ phân tích lỗi tràn bộ đệm trong hàm `get_wish()`
+
 ## 5.Gia công mã khai thác
 ### 5.1 Khởi tạo tiến trình con và bidirectional I/O
 ### 5.2 Cơ chế tự động điền tham số
@@ -314,3 +315,5 @@ Do đó, việc phát hiện các byte được leak như `\a` thông qua `x/s` 
 ## 6.Khai thác, kiểm chứng và kết quả
 ## 7.Tổng kết
 ## 8.Tài liệu tham khảo
+
+[^bel]: BEL (Bell) là ký tự điều khiển ASCII có giá trị `0x07`, thông thường biểu diễn `\a` trong bộ nhớ. Tính năng điển hình là khi được in ra terminal hoặc console hỗ trợ, nó yêu cầu phát ra tiếng bíp/chuông ngắn hoặc nháy cảnh báo (tùy trình giả lập terminal, cấu hình âm thanh hoặc OS có bật bell hay không).
