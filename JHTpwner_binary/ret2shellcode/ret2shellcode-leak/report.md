@@ -28,15 +28,31 @@ categores: ["Pwnable", "Reverse engineering"]
     - [4.3.1 Kiểm thử lỗi rò rỉ bộ nhớ](#431-kiểm-thử-lỗi-rò-rỉ-bộ-nhớ)
     - [4.3.2 Kiểm thử lỗi tràn bộ đệm](#432-kiểm-thử-lỗi-tràn-bộ-đệm)
 - [5.Gia công mã khai thác](#5gia-công-mã-khai-thác)
-  - [5.1 Khởi tạo tiến trình con và bidirectional I/O](#51-khởi-tạo-tiến-trình-con-và-bidirectional-io)
-  - [5.2 Cơ chế tự động điền tham số](#52-cơ-chế-tự-động-điền-tham-số)
-  - [5.3 Cung cấp padding và lấy địa chỉ leak](#53-cung-cấp-padding-và-lấy-địa-chỉ-leak)
-  - [5.4 Tính toán địa chỉ và gia công tải trọng khai thác](#54-tính-toán-địa-chỉ-và-gia-công-tải-trọng-khai-thác)
-  - [5.5 Gửi payload và khởi tạo bidirectional I/O relay giao tiếp với chương trình mục tiêu](#55-gửi-payload-và-khởi-tạo-bidirectional-io-relay-giao-tiếp-với-chương-trình-mục-tiêu)
-  - [5.6 Lắp ráp thành mã khai thác hoàn chỉnh](#56-lắp-ráp-thành-mã-khai-thác-hoàn-chỉnh)
+  - [5.1 Phân tích và gia công mô hình stack](#51-phân-tích-và-gia-công-mô-hình-stack)
+  - [5.2 Khởi tạo tiến trình con và bidirectional I/O](#52-khởi-tạo-tiến-trình-con-và-bidirectional-io)
+  - [5.3 Cơ chế tự động điền tham số](#53-cơ-chế-tự-động-điền-tham-số)
+  - [5.4 Cung cấp padding và lấy địa chỉ leak](#54-cung-cấp-padding-và-lấy-địa-chỉ-leak)
+  - [5.5 Tính toán địa chỉ và gia công tải trọng khai thác](#55-tính-toán-địa-chỉ-và-gia-công-tải-trọng-khai-thác)
+  - [5.6 Gửi payload và khởi tạo bidirectional I/O relay giao tiếp với chương trình mục tiêu](#56-gửi-payload-và-khởi-tạo-bidirectional-io-relay-giao-tiếp-với-chương-trình-mục-tiêu)
+  - [5.7 Lắp ráp thành mã khai thác hoàn chỉnh](#57-lắp-ráp-thành-mã-khai-thác-hoàn-chỉnh)
 - [6.Khai thác, kiểm chứng và kết quả](#6khai-thác-kiểm-chứng-và-kết-quả)
 - [7.Tổng kết](#7tổng-kết)
 - [8.Tài liệu tham khảo](#8tài-liệu-tham-khảo)
+
+---
+
+<div align="center">
+	<b>Bảng tra cứu thuật ngữ - viết tắt</b>
+
+| Thuật ngữ/viết tắt | tên đầy đủ (tiếng anh) | dịch sang tiếng việt |
+|:-|:-|:-|
+| Ret2shellcode | Return to shellcode | quay lại shellcode |
+| GDB | GNU Debugger | Trình gỡ lỗi GNU |
+| API | Application Programming Interface | Giao diện lập trình ứng dụng |
+| OOB | Out of bound | ngoài giới hạn |
+| ASCII | American Standard Code for Information Interchange | Chuẩn mã trao đổi thông tin Hoa Kỳ |
+
+</div>
 
 ---
 
@@ -241,7 +257,7 @@ Do đó chúng tôi đã phát hiện hai lỗ hổng riêng lẻ tại mỗi h�
 ### 4.3 Phân tích động trên GDB
 #### 4.3.1 Kiểm thử lỗi rò rỉ bộ nhớ
 
-Phần này, chúng tôi sẽ phân tích hàm `get_name()` về lỗi OOB cho mục đích xem cách nó leak địa chỉ ra như thế nào. Đầu tiên, chúng tôi breakpoint tại instruction call API `read()` của nó:
+Phần này, chúng tôi sẽ phân tích hàm `get_name()` về lỗi OOB cho mục đích xem cách nó leak địa chỉ ra như thế nào. Đầu tiên, chúng tôi breakpoint tại instruction call API `read()` của nó, khi bảng chọn tham số hiện ra - hãy chọn `1`:
 
 <a id="hinh-431-break1"></a>
 
@@ -303,15 +319,42 @@ Do đó, việc phát hiện các byte được leak như `\a` thông qua `x/s` 
 
 #### 4.3.2 Kiểm thử lỗi tràn bộ đệm
 
-Phần này sẽ phân tích lỗi tràn bộ đệm trong hàm `get_wish()`
+Phần này sẽ phân tích lỗi tràn bộ đệm trong hàm `get_wish()`, đầu tiên sẽ breakpoint API `read()` và chạy đến đó, khi bảng chọn tham số hiện ra - hãy chọn `2`:
+
+<a id="hinh-431-send3"></a>
+
+<p align="center">
+	<kbd>
+	<img src="image/image7.png">
+	</kbd>
+</p>
+<p align="center">
+	<b>Hình 4.3.2a: breakpoint và chạy đến API read() trong hàm get_wish().</b>
+</p>
+
+kết quả cho thấy, GDB đang dừng tại `read()` và nhìn kỹ nó cho phép đọc đến `0x220` tương ứng `544` byte mà vùng nhớ đệm tại hàm này chỉ `512` byte. Chúng tôi sẽ tiếp tục thực thi hàm và dùng `pwn cyclic` để truyền vào `544` byte vào xem chuyện gì xảy ra:
+
+<a id="hinh-431-send4"></a>
+
+<p align="center">
+	<kbd>
+	<img src="image/image8.png">
+	</kbd>
+</p>
+<p align="center">
+	<b>Hình 4.3.2b: truyền vào 544 byte ngẫu nhiên từ pwn cyclic.</b>
+</p>
+
+kết quả cho thấy, ba thanh ghi RSP,RSI,RBP đều bị ghi đè. Lý do khiến chương trình chưa crash là vì GDB vẫn đang dừng tại instruction `NOP` và chưa đến `ret`, nên RIP vẫn chứa instruction address hợp lệ. Như thế, đó là dấu hiệu của lỗi tràn bộ đệm có trong hàm. Phần tiếp theo chúng tôi cần phải phân tích stack để tìm ra con đường khai thác hợp lý nhất trước khi tạo mã tại chương `5`.
 
 ## 5.Gia công mã khai thác
-### 5.1 Khởi tạo tiến trình con và bidirectional I/O
-### 5.2 Cơ chế tự động điền tham số
-### 5.3 Cung cấp padding và lấy địa chỉ leak
-### 5.4 Tính toán địa chỉ và gia công tải trọng khai thác
-### 5.5 Gửi payload và khởi tạo bidirectional I/O relay giao tiếp với chương trình mục tiêu
-### 5.6 Lắp ráp thành mã khai thác hoàn chỉnh
+### 5.1 Phân tích và gia công mô hình stack
+### 5.2 Khởi tạo tiến trình con và bidirectional I/O
+### 5.3 Cơ chế tự động điền tham số
+### 5.4 Cung cấp padding và lấy địa chỉ leak
+### 5.5 Tính toán địa chỉ và gia công tải trọng khai thác
+### 5.6 Gửi payload và khởi tạo bidirectional I/O relay giao tiếp với chương trình mục tiêu
+### 5.7 Lắp ráp thành mã khai thác hoàn chỉnh
 ## 6.Khai thác, kiểm chứng và kết quả
 ## 7.Tổng kết
 ## 8.Tài liệu tham khảo
