@@ -1,9 +1,5 @@
 # Report : nghiên cứu bài ret2shellcode cần leak địa chỉ của ngăn xếp
 
-> Ngày bắt đầu viết :
-
-> Ngày hoàn thành :
-
 **mục lục**
 
 - [1.Danh mục hình ảnh](#1danh-mục-hình-ảnh)
@@ -245,7 +241,13 @@ thoáng qua chỉ là một chuỗi ASCII đọc từ little endian bình thư�
 	<b>Hình 4.3.1c: đọc sâu với lệnh x/s để phát hiện thông tin rò rỉ.</b>
 </p>
 
-kết quả cho thấy, có một ký tự `\a`[^bel] sau chuỗi được nhập vào, chuỗi ấy thuộc về địa chỉ stack cao hơn một bậc, gọi là dữ liệu đã leak được từ lỗi OOB. Do đó, lại có một câu hỏi `"vì sao sau khi nhập vào, các thanh ghi được cung cấp địa chỉ trỏ đến chuỗi ASCII ấy, nhưng khi GDB hiện ra lại như thể không leak được gì?"`
+kết quả cho thấy, có một ký tự `\a`[^bel] sau chuỗi được nhập vào, chuỗi ấy thuộc về địa chỉ stack cao hơn một bậc, gọi là dữ liệu đã leak được từ lỗi OOB. Do đó, lại có một câu hỏi `"vì sao sau khi nhập vào, thanh ghi trong trường hợp này được cung cấp địa chỉ trỏ đến chuỗi ASCII ấy, nhưng khi GDB hiện ra lại như thể không leak được gì?"`, câu trả lời được liệt kê rõ ràng như sau:
+- **Thứ nhất:** tám byte đầu tiên được hiển thị trong phần thanh ghi không bao gồm byte tiếp theo. Thế nên `\a` vắng mặt ở chú thích thanh ghi của GDB không có nghĩa là byte tương ứng không nằm trong bộ nhớ.
+- **Thứ hai:** `x/s` diễn giải dữ liệu tại địa chỉ được cung cấp như một chuỗi C kết thúc bằng byte null. Nghĩa là nó sẽ dịch cho đến khi đến null-byte thì dừng.
+
+Do đó, việc phát hiện các byte được leak như `\a` thông qua `x/s` không bị hạn chế bởi quy tắc diễn giải, vì thế đọc được kỹ hơn là điều khá dễ hiểu.
+
+[^bel]: BEL (Bell) là ký tự điều khiển ASCII có giá trị `0x07`, thông thường biểu diễn `\a` trong bộ nhớ. Tính năng điển hình là khi được in ra terminal hoặc console hỗ trợ, nó yêu cầu phát ra tiếng bíp/chuông ngắn hoặc nháy cảnh báo (tùy trình giả lập terminal, cấu hình âm thanh hoặc OS có bật bell hay không).
 
 #### 4.3.2 Kiểm thử lỗi tràn bộ đệm
 ## 5.Gia công mã khai thác
@@ -258,5 +260,3 @@ kết quả cho thấy, có một ký tự `\a`[^bel] sau chuỗi được nhậ
 ## 6.Khai thác, kiểm chứng và kết quả
 ## 7.Tổng kết
 ## 8.Tài liệu tham khảo
-
-[^bel]: BEL (Bell) là ký tự điều khiển ASCII có giá trị `0x07`, thông thường biểu diễn `\a` trong bộ nhớ. Tính năng điển hình là khi được in ra terminal hoặc console hỗ trợ, nó yêu cầu phát ra tiếng bíp/chuông ngắn hoặc nháy cảnh báo (tùy trình giả lập terminal, cấu hình âm thanh hoặc OS có bật bell hay không).
