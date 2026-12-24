@@ -10,12 +10,12 @@ categores: ["Pwnable", "Reverse engineering"]
 
 - [1.Danh mục hình ảnh](#1danh-mục-hình-ảnh)
 - [2.Lời nói đầu](#2lời-nói-đầu)
-  - 2.1 Lý do lựa chọn đề tài
-  - 2.2 Vấn đề nghiên cứu
-  - 2.3 Mục tiêu nghiên cứu
-  - 2.4 Phạm vi nghiên cứu
-  - 2.5 Phương pháp nghiên cứu
-  - 2.6 Môi trường thực nghiệm
+  - [2.1 Lý do lựa chọn đề tài](#21-lý-do-lựa-chọn-đề-tài)
+  - [2.2 Vấn đề nghiên cứu](#22-vấn-đề-nghiên-cứu)
+  - [2.3 Mục tiêu nghiên cứu](#23-mục-tiêu-nghiên-cứu)
+  - [2.4 Phạm vi nghiên cứu](#24-phạm-vi-nghiên-cứu)
+  - [2.5 Phương pháp nghiên cứu](#25-phương-pháp-nghiên-cứu)
+  - [2.6 Môi trường thực nghiệm](#26-môi-trường-thực-nghiệm)
 - [3.Tổng quan](#3tổng-quan)
   - [3.1 Ret2shellcode cần leak là gì?](#31-ret2shellcode-cần-leak-là-gì)
   - [3.2 Vì sao bài này lại cần đến việc leak địa chỉ của ngăn xếp?](#32-vì-sao-bài-này-lại-cần-đến-việc-leak-địa-chỉ-của-ngăn-xếp)
@@ -50,6 +50,48 @@ categores: ["Pwnable", "Reverse engineering"]
 ---
 
 ## 2.Lời nói đầu
+### 2.1 Lý do lựa chọn đề tài
+
+Việc nghiên cứu lỗ hổng bảo mật trong chương trình nhị phân đòi hỏi kiến thức về hệ thống máy tính và lập trình. Tuy nhiên, khả năng sử dụng công cụ không đồng nghĩa với việc hiểu được bản chất của một lỗ hổng. Giá trị của quá trình nghiên cứu nằm ở khả năng giải thích nguyên nhân, điều kiện phát sinh và tác động của lỗi trong môi trường thực thi cụ thể.
+
+Chúng tôi lựa chọn nghiên cứu trường hợp ret2shellcode có sử dụng thông tin rò rỉ địa chỉ ngăn xếp nhằm làm rõ mối liên hệ giữa lỗi lập trình, tổ chức bộ nhớ và các cơ chế bảo vệ chương trình. Trường hợp này cũng cho thấy vì sao việc đánh giá mức độ an toàn của một chương trình không thể chỉ dựa trên sự hiện diện của các cơ chế bảo vệ mà bỏ qua những lỗi tồn tại trong quá trình xử lý dữ liệu.
+
+Thông qua báo cáo, chúng tôi mong muốn kết nối kiến thức về lập trình C và hệ thống máy tính với quá trình phân tích chương trình nhị phân. Tài liệu hướng đến người học lập trình, người nghiên cứu hệ thống và người quan tâm đến an toàn phần mềm, với trọng tâm là giải thích nguyên nhân và tác động của lỗi dựa trên bằng chứng quan sát được.
+
+### 2.2 Vấn đề nghiên cứu
+
+Trong quá trình phân tích một chương trình nhị phân, việc nhận diện một hành vi bất thường chưa đủ để kết luận chính xác về nguyên nhân và điều kiện xuất hiện của hành vi đó. Vấn đề đặt ra là làm thế nào để liên kết mã nguồn, mã máy và trạng thái thực thi của chương trình thành một lập luận có thể kiểm chứng.
+
+Trên cơ sở đó, báo cáo tập trung trả lời câu hỏi: Làm thế nào để sử dụng bằng chứng thu thập được trong quá trình phân tích tĩnh và phân tích động nhằm giải thích chính xác hành vi của chương trình, đồng thời xác định giới hạn của từng kết luận?
+
+### 2.3 Mục tiêu nghiên cứu
+
+Mục tiêu tổng quát của đề tài là xây dựng một báo cáo phân tích chương trình nhị phân có hệ thống, trong đó các nhận định kỹ thuật được giải thích và đối chiếu với bằng chứng thực nghiệm. Các mục tiêu cụ thể bao gồm:
++ Mô tả cấu trúc và luồng thực thi của chương trình trong phạm vi khảo sát.
++ Làm rõ mối quan hệ giữa mã nguồn, mã máy và trạng thái thực thi.
++ Phân biệt thông tin quan sát trực tiếp với giả thuyết và kết luận được suy ra từ thông tin đó.
++ Đánh giá giới hạn của các kết luận dựa trên điều kiện và môi trường thực nghiệm.
++ Hệ thống hóa kết quả thành tài liệu có thể được đọc, đối chiếu và đánh giá độc lập.
+
+### 2.4 Phạm vi nghiên cứu
+
+Báo cáo giới hạn đối tượng khảo sát trong một chương trình nhị phân cụ thể thuộc môi trường thực hành cục bộ. Nội dung tập trung vào cấu trúc chương trình, luồng điều khiển, trạng thái thực thi và sự tương ứng giữa mã nguồn với mã máy.
+
+Các kết quả được trình bày trong báo cáo chỉ áp dụng trực tiếp cho phiên bản chương trình và môi trường đã khảo sát. Báo cáo không mặc nhiên khái quát kết quả sang các kiến trúc, hệ điều hành hoặc cấu hình khác khi chưa có bằng chứng đối chiếu.
+
+Đề tài không nhằm xây dựng một hệ thống phân loại toàn diện các dạng lỗ hổng hay đánh giá mức độ an toàn của những hệ thống ngoài phạm vi thực nghiệm.
+
+### 2.5 Phương pháp nghiên cứu
+
+Đề tài sử dụng phương pháp nghiên cứu tài liệu kết hợp với phân tích chương trình và đối chiếu thực nghiệm.
+- **Nghiên cứu tài liệu:** Tổng hợp các khái niệm liên quan đến cấu trúc chương trình nhị phân, kiến trúc máy tính và cơ chế thực thi chương trình từ tài liệu kỹ thuật.
+- **Phân tích tĩnh:** Khảo sát cấu trúc và luồng điều khiển của chương trình mà không dựa vào việc quan sát trạng thái thực thi tại thời điểm khảo sát.
+- **Phân tích động:** Quan sát trạng thái thực tế của chương trình trong môi trường thực nghiệm được kiểm soát.
+- **Đối chiếu và đánh giá:** So sánh kết quả từ các nguồn quan sát, kiểm tra những điểm không nhất quán và xác định mức độ chắc chắn của từng kết luận.
+
+Các nhận định chưa có đủ bằng chứng được trình bày dưới dạng giả thuyết thay vì kết luận đã được xác nhận.
+
+### 2.6 Môi trường thực nghiệm
 
 Bản báo cáo này giải thích các cơ chế và cách thức khai thác bài nhị phân, chúng tôi đã thực hiện điều này trong môi trường:
 
