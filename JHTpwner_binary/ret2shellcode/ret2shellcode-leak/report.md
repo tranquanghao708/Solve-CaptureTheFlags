@@ -265,7 +265,7 @@ Do đó chúng tôi đã phát hiện hai lỗ hổng riêng lẻ tại mỗi h�
 ### 4.3 Phân tích động trên trình gỡ lỗi
 #### 4.3.1 Kiểm thử lỗi rò rỉ bộ nhớ
 
-Phần này, chúng tôi sẽ phân tích hàm `get_name()` về lỗi OOB cho mục đích xem cách nó leak địa chỉ ra như thế nào. Đầu tiên, chúng tôi breakpoint tại instruction call API `read()` của nó, khi bảng chọn tham số hiện ra - hãy chọn `1`:
+Phần này, chúng tôi sẽ phân tích hàm `get_name()` về lỗi truy cập ngoài giới hạn cho mục đích xem cách nó leak địa chỉ ra như thế nào. Đầu tiên, chúng tôi breakpoint tại instruction call API `read()` của nó, khi bảng chọn tham số hiện ra - hãy chọn `1`:
 
 <a id="hinh-431-break1"></a>
 
@@ -319,11 +319,11 @@ thoáng qua chỉ là một chuỗi ASCII đọc từ little endian bình thư�
 	<b>Hình 4.3.1c: đọc sâu với lệnh x/s để phát hiện thông tin rò rỉ.</b>
 </p>
 
-kết quả cho thấy, có một ký tự `\a`[^bel] sau chuỗi được nhập vào, nó thuộc về vùng ngăn xếp có địa chỉ cao hơn một bậc, gọi là dữ liệu đã leak được từ lỗi OOB. Do đó, lại có một câu hỏi `"vì sao sau khi nhập vào, thanh ghi trong trường hợp này được cung cấp địa chỉ trỏ đến chuỗi ASCII ấy, nhưng khi trình gỡ lỗi hiện ra lại như thể không leak được gì?"`, câu trả lời được liệt kê rõ ràng như sau:
+kết quả cho thấy, có một ký tự `\a`[^bel] sau chuỗi được nhập vào, nó thuộc về vùng ngăn xếp có địa chỉ cao hơn một bậc, gọi là dữ liệu đã leak được từ lỗi truy cập ngoài giới hạn. Do đó, lại có một câu hỏi `"vì sao sau khi nhập vào, thanh ghi trong trường hợp này được cung cấp địa chỉ trỏ đến chuỗi ASCII ấy, nhưng khi trình gỡ lỗi hiện ra lại như thể không leak được gì?"`, câu trả lời được liệt kê rõ ràng như sau:
 - **Thứ nhất:** tám byte đầu tiên được hiển thị trong phần thanh ghi không bao gồm byte tiếp theo. Thế nên `\a` vắng mặt ở tính năng chú thích thanh ghi trong trình gỡ lỗi không có nghĩa là byte tương ứng không nằm trong bộ nhớ.
 - **Thứ hai:** `x/s` diễn giải dữ liệu tại địa chỉ được cung cấp như một chuỗi C kết thúc bằng byte null. Nghĩa là nó sẽ dịch cho đến khi đến null-byte thì dừng.
 
-Do đó, việc phát hiện các byte được leak như `\a` thông qua `x/s` không bị hạn chế bởi quy tắc diễn giải, vì thế đọc được kỹ hơn là điều khá dễ hiểu. Vậy nên, phần này đã được làm rõ, hàm có lỗi OOB và làm rò rỉ được các giá trị tùy thuộc vào độ dài của payload cung cấp vào và có thể được tính toán để leak các giá trị mong muốn trong phạm vi giới hạn của vùng nhớ đệm bên trong nó. Tiếp theo chúng tôi sẽ phân tích thêm lỗi tràn bộ đệm trong hàm `get_wish()` để xem hiện tượng có thể xảy ra tại tiểu mục `4.3.2`.
+Do đó, việc phát hiện các byte được leak như `\a` thông qua `x/s` không bị hạn chế bởi quy tắc diễn giải, vì thế đọc được kỹ hơn là điều khá dễ hiểu. Vậy nên, phần này đã được làm rõ, hàm có lỗi truy cập ngoài giới hạn và làm rò rỉ được các giá trị tùy thuộc vào độ dài của payload cung cấp vào và có thể được tính toán để leak các giá trị mong muốn trong phạm vi giới hạn của vùng nhớ đệm bên trong nó. Tiếp theo chúng tôi sẽ phân tích thêm lỗi tràn bộ đệm trong hàm `get_wish()` để xem hiện tượng có thể xảy ra tại tiểu mục `4.3.2`.
 
 #### 4.3.2 Kiểm thử lỗi tràn bộ đệm
 
@@ -358,7 +358,7 @@ kết quả cho thấy, ba thanh ghi RSP,RSI,RBP đều bị ghi đè. Lý do kh
 ## 5.Gia công mã khai thác
 ### 5.1 Phân tích và gia công mô hình ngăn xếp
 
-Nối tiếp tiểu mục trước, sau khi biết được hai lỗi bảo mật tồn tại trong chương trình kèm theo các kết quả đầu ra thông qua việc kiểm chứng bằng trình gỡ lỗi, chúng tôi ghi nhận hiện tượng và sự thay đổi ngăn xếp chịu ảnh hưởng tác động của dữ liệu đầu vào. Do đó, phần này sẽ phân tích và vẽ nên sơ đồ ngăn xếp minh họa cho mục đích xác định hướng đi trước khi gia công mã khai thác. Dựa vào các dữ liệu, chúng tôi cho sơ đồ sau:
+Nối tiếp tiểu mục trước, sau khi biết được hai lỗi bảo mật tồn tại trong chương trình (tràn bộ đệm, truy cập ngoài giới hạn) kèm theo các kết quả đầu ra tại [hình 4.3.1b](#hinh-431-send1), [hình 4.3.1c](#hinh-431-send2), [hình 4.3.2b](#hinh-431-send4) thông qua việc kiểm chứng bằng trình gỡ lỗi, chúng tôi ghi nhận hiện tượng và sự thay đổi ngăn xếp chịu ảnh hưởng tác động của dữ liệu đầu vào. Do đó, phần này sẽ phân tích và vẽ nên sơ đồ ngăn xếp minh họa cho mục đích xác định hướng đi trước khi gia công mã khai thác. Dựa vào các dữ liệu, chúng tôi cho sơ đồ sau:
 
 ```
 
