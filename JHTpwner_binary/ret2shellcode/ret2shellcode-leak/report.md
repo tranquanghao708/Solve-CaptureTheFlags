@@ -20,15 +20,15 @@ categories: ["Pwnable", "Reverse engineering"]
   - [3.1 Ret2shellcode cần leak là gì?](#31-ret2shellcode-cần-leak-là-gì)
   - [3.2 Vì sao bài này lại cần đến việc leak địa chỉ của ngăn xếp?](#32-vì-sao-bài-này-lại-cần-đến-việc-leak-địa-chỉ-của-ngăn-xếp)
   - [3.3 Cấu trúc chuỗi của Ret2shellcode trong trường hợp này](#33-cấu-trúc-chuỗi-của-ret2shellcode-trong-trường-hợp-này)
-  - [3.4 Stack như thế nào khi cấu trúc ấy được thực thi?](#34-stack-như-thế-nào-khi-cấu-trúc-ấy-được-thực-thi)
+  - [3.4 Ngăn xếp như thế nào khi cấu trúc ấy được thực thi?](#34-ngan-xep-như-thế-nào-khi-cấu-trúc-ấy-được-thực-thi)
 - [4.Phân tích và lỗ hổng trong chương trình mục tiêu](#4phân-tích-và-lỗ-hổng-trong-chương-trình-mục-tiêu)
   - [4.1 Kiểm tra cơ chế bảo mật thông qua Checksec](#41-kiểm-tra-cơ-chế-bảo-mật-thông-qua-checksec)
   - [4.2 Tổng quan, khám phá sơ qua với decompiler Ghidra](#42-tổng-quan-khám-phá-sơ-qua-với-decompiler-ghidra)
-  - [4.3 Phân tích động trên GDB](#43-phân-tích-động-trên-gdb)
+  - [4.3 Phân tích động trên trình gỡ lỗi](#43-phân-tích-động-trên-trinh-go-loi)
     - [4.3.1 Kiểm thử lỗi rò rỉ bộ nhớ](#431-kiểm-thử-lỗi-rò-rỉ-bộ-nhớ)
     - [4.3.2 Kiểm thử lỗi tràn bộ đệm](#432-kiểm-thử-lỗi-tràn-bộ-đệm)
 - [5.Gia công mã khai thác](#5gia-công-mã-khai-thác)
-  - [5.1 Phân tích và gia công mô hình stack](#51-phân-tích-và-gia-công-mô-hình-stack)
+  - [5.1 Phân tích và gia công mô hình ngăn xếp](#51-phân-tích-và-gia-công-mô-hình-ngan-xep)
   - [5.2 Khởi tạo tiến trình con và bidirectional I/O](#52-khởi-tạo-tiến-trình-con-và-bidirectional-io)
   - [5.3 Cơ chế tự động điền tham số](#53-cơ-chế-tự-động-điền-tham-số)
   - [5.4 Cung cấp padding và lấy địa chỉ leak](#54-cung-cấp-padding-và-lấy-địa-chỉ-leak)
@@ -52,6 +52,8 @@ categories: ["Pwnable", "Reverse engineering"]
 | OOB | Out of bound | ngoài giới hạn |
 | ASCII | American Standard Code for Information Interchange | Chuẩn mã trao đổi thông tin Hoa Kỳ |
 | I/O | Input/Output | Nhập/Xuất |
+| ASLR | Address Space Layout Randomization | ngẫu nhiên hóa bố cục không gian địa chỉ |
+| PIE | Position-Independent Executable | Tệp thực thi độc lập vị trí |
 
 </div>
 
@@ -144,7 +146,7 @@ Ret2shellcode cần leak trong trường hợp này là việc dựa vào lỗ h
 
 ### 3.2 Vì sao bài này lại cần đến việc leak địa chỉ của ngăn xếp?
 
-Giả thuyết là vì cơ chế làm rối địa chỉ. Cụ thể, do các con trỏ/thanh ghi CPU trỏ tới vùng nhớ (stack, heap, thư viện, binary) nên chúng sẽ bị làm rối địa chỉ bởi cơ chế ASLR trên linux. Do đó, dù lỗ hổng tràn bộ đệm cho phép điều khiển luồng thực thi, song sự hiện diện của cơ chế này khiến địa chỉ đích không thể được xác định trước nếu thiếu thông tin rò rỉ từ ngăn xếp. Chúng tôi sẽ phân tích sâu hơn để đối chiếu với điều này tại các chương sau.
+Giả thuyết là vì cơ chế làm rối địa chỉ. Cụ thể, do các con trỏ/thanh ghi CPU trỏ tới vùng nhớ (ngăn xếp, heap, thư viện, binary) nên chúng sẽ bị làm rối địa chỉ bởi cơ chế ASLR trên linux. Do đó, dù lỗ hổng tràn bộ đệm cho phép điều khiển luồng thực thi, song sự hiện diện của cơ chế này khiến địa chỉ đích không thể được xác định trước nếu thiếu thông tin rò rỉ từ ngăn xếp. Chúng tôi sẽ phân tích sâu hơn để đối chiếu với điều này tại các chương sau.
 
 ### 3.3 Cấu trúc chuỗi của Ret2shellcode trong trường hợp này
 
@@ -156,9 +158,9 @@ Cấu trúc của Ret2shellcode là đưa shellcode vào đầu tiên của chu�
 └───────────┴─────────┴──────────────────────────────┘
 ```
 
-cơ chế này cho mục đích cấp shellcode lên một vùng nhớ, padding làm tràn buffer rồi đến return address của stack layout và truy cập địa chỉ đã được tính trỏ đến shellcode rồi thực thi.
+cơ chế này cho mục đích cấp shellcode lên một vùng nhớ, padding làm tràn bộ đệm (buffer) rồi đến địa chỉ trả về (return address) của khung ngăn xếp (stack layout/stack frame) và truy cập địa chỉ đã được tính trỏ đến shellcode rồi thực thi.
 
-### 3.4 Stack như thế nào khi cấu trúc ấy được thực thi?
+### 3.4 Ngăn xếp như thế nào khi cấu trúc ấy được thực thi?
 
 sau khi cấu trúc được thực thi, minh họa nó sẽ như sau:
 
@@ -172,7 +174,7 @@ RBP-8    │     Canary     │     │ (không phải lúc nào cũng có)
          ├────────────────┤     │
 RBP-16   │    Variables   │  ───╯
          │    buffer      │ <──── Shellcode sẽ được lưu ở đây
-         └────────────────┘        kể từ địa chỉ của buffer cao
+         └────────────────┘        kể từ địa chỉ của bộ đệm cao
                                    dần tùy vào độ dài của shellcode.
 ```
 
@@ -196,10 +198,10 @@ như thế, khi cấu trúc được thực thi, chương trình sẽ gọi vào
 </p>
 
 kết quả cho thấy:
-+ `No canary found`: Tất cả hàm không có canary. Vì thế, stack frame sẽ được padding để lấp đầy khoảng cách từ đầu buffer tới Saved RBP và Return Address.
-+ `No PIE (0x400000)`: Cấu trúc nội bộ trong chương trình được biên dịch và thiết kế không tương thích để làm rối địa chỉ. Vậy nên, giả thuyết tại mục `3.2` có phần đúng, nhưng trường hợp này ASLR vẫn làm rối stack/libc/mmap, còn No PIE chỉ giữ cố định địa chỉ base của binary.
++ `No canary found`: Tất cả hàm không có canary. Vì thế, khung ngăn xếp sẽ được padding để lấp đầy khoảng cách từ đầu bộ đệm tới Saved RBP và địa chỉ trả về.
++ `No PIE (0x400000)`: Cấu trúc nội bộ trong chương trình được biên dịch và thiết kế không tương thích để làm rối địa chỉ. Vậy nên, giả thuyết tại mục `3.2` có phần đúng, nhưng trường hợp này ASLR vẫn làm rối ngăn xếp/libc/mmap, còn No PIE chỉ giữ cố định địa chỉ base của binary.
 + `No Stripped`: Không xóa symbol sau khi biên dịch.
-+ `NX unknown - GNU_STACK missing`: Cho phép thực thi trên stack và thiếu `GNU_STACK` có thể dẫn đến hành vi mặc định tùy loader/kernel.
++ `NX unknown - GNU_STACK missing`: Cho phép thực thi trên ngăn xếp và thiếu `GNU_STACK` có thể dẫn đến hành vi mặc định tùy loader/kernel.
 
 Như thế, khi biên dịch chương trình không có các cờ bảo vệ quan trọng cũng đồng nghĩa sự giảm đi đáng kể tính bảo mật của chương trình, tuy nhiên thiếu các cơ chế ấy không có nghĩa chương trình có lỗ hổng, điều này còn phụ thuộc vào tính lập trình của developer trước khi biên dịch. Nên chúng tôi cần phân tích sâu vào các cơ chế bên trong nó tại mục `4.2`.
 
@@ -258,9 +260,9 @@ read(0,local_58,0x50); // 0x50 dịch ra cơ số 10 là 80.
 
 khai báo `local_58[80]` tính từ (`0..79`) nhưng chương trình đọc vào `80` byte tính từ (`0..80`) nên vượt ranh giới của mảng, khi `read()` không ghi byte kết thúc chuỗi, ranh giới in bị đẩy vượt mảng - tạo kênh rò rỉ địa chỉ ngăn xếp. Nhờ kênh rò rỉ này, độ lệch tới shellcode mới có thể được nội suy cho từng lần chạy. Tiếp theo, đến hàm `get_wish()` lại có thêm một lỗi tràn bộ đệm, cụ thể bên trong được cấp phát một vùng nhớ có giới hạn `512` byte, tuy nhiên khi dùng tính năng đọc thông qua API `read()` lại cho phép cung cấp lên đến `0x220` tương đương `544` byte, khi không có cơ chế như canary/shadow stack - chuỗi nhập vào sẽ ghi đè các vùng nhớ trên ngăn xếp thông qua lỗi, nhờ đó mà có thể chiếm quyền điều khiển chương trình để truy cập các địa chỉ mong muốn.
 
-Do đó chúng tôi đã phát hiện hai lỗ hổng riêng lẻ tại mỗi hàm trong chương trình. Ngoài ra, kết hợp với các cơ chế bảo mật bị tắt nên sẽ tạo điều kiện tấn công tốt và dễ dàng hơn lại là một lỗ hổng lớn liền kề. Vậy nên, tổng quan sơ qua thì đây khả năng là một chương trình yêu cầu người dùng nhập vào tham số để tùy chọn/tên-tuổi bình thường và đầy rủi ro, nhưng để đảm bảo có cái nhìn sâu sắc hơn, chúng tôi sẽ phân tích động hai lỗi này thông qua GDB tại mục `4.3`.
+Do đó chúng tôi đã phát hiện hai lỗ hổng riêng lẻ tại mỗi hàm trong chương trình. Ngoài ra, kết hợp với các cơ chế bảo mật bị tắt nên sẽ tạo điều kiện tấn công tốt và dễ dàng hơn lại là một lỗ hổng lớn liền kề. Vậy nên, tổng quan sơ qua thì đây khả năng là một chương trình yêu cầu người dùng nhập vào tham số để tùy chọn/tên-tuổi bình thường và đầy rủi ro, nhưng để đảm bảo có cái nhìn sâu sắc hơn, chúng tôi sẽ phân tích động hai lỗi này thông qua trình gỡ lỗi tại mục `4.3`.
 
-### 4.3 Phân tích động trên GDB
+### 4.3 Phân tích động trên trình gỡ lỗi
 #### 4.3.1 Kiểm thử lỗi rò rỉ bộ nhớ
 
 Phần này, chúng tôi sẽ phân tích hàm `get_name()` về lỗi OOB cho mục đích xem cách nó leak địa chỉ ra như thế nào. Đầu tiên, chúng tôi breakpoint tại instruction call API `read()` của nó, khi bảng chọn tham số hiện ra - hãy chọn `1`:
@@ -276,7 +278,7 @@ Phần này, chúng tôi sẽ phân tích hàm `get_name()` về lỗi OOB cho m
 	<b>Hình 4.3.1a: breakpoint API read() của hàm get_name().</b>
 </p>
 
-kết quả trên cho thấy GDB đang dừng tại điểm breakpoint, có thể xem thêm backtrace dưới cùng để biết thêm về đường đi của chương trình (hiện tại nó đang ở hàm `get_name()`). Tiếp theo, chúng tôi tiến hành `ni` cho nó được thực thi và thực hiện gửi một chuỗi vào để theo dõi sự kiện rò rỉ bộ nhớ, cụ thể sẽ gửi `1234567\n` (`\n` là xuống dòng sau khi enter, thường sẽ được gửi kèm):
+kết quả trên cho thấy, trình gỡ lỗi đang dừng tại điểm breakpoint, có thể xem thêm backtrace dưới cùng để biết thêm về đường đi của chương trình (hiện tại nó đang ở hàm `get_name()`). Tiếp theo, chúng tôi tiến hành `ni` cho nó được thực thi và thực hiện gửi một chuỗi vào để theo dõi sự kiện rò rỉ bộ nhớ, cụ thể sẽ gửi `1234567\n` (`\n` là xuống dòng sau khi enter, thường sẽ được gửi kèm):
 
 <a id="hinh-431-send1"></a>
 
@@ -317,8 +319,8 @@ thoáng qua chỉ là một chuỗi ASCII đọc từ little endian bình thư�
 	<b>Hình 4.3.1c: đọc sâu với lệnh x/s để phát hiện thông tin rò rỉ.</b>
 </p>
 
-kết quả cho thấy, có một ký tự `\a`[^bel] sau chuỗi được nhập vào, nó thuộc về vùng stack có địa chỉ cao hơn một bậc, gọi là dữ liệu đã leak được từ lỗi OOB. Do đó, lại có một câu hỏi `"vì sao sau khi nhập vào, thanh ghi trong trường hợp này được cung cấp địa chỉ trỏ đến chuỗi ASCII ấy, nhưng khi GDB hiện ra lại như thể không leak được gì?"`, câu trả lời được liệt kê rõ ràng như sau:
-- **Thứ nhất:** tám byte đầu tiên được hiển thị trong phần thanh ghi không bao gồm byte tiếp theo. Thế nên `\a` vắng mặt ở chú thích thanh ghi của GDB không có nghĩa là byte tương ứng không nằm trong bộ nhớ.
+kết quả cho thấy, có một ký tự `\a`[^bel] sau chuỗi được nhập vào, nó thuộc về vùng ngăn xếp có địa chỉ cao hơn một bậc, gọi là dữ liệu đã leak được từ lỗi OOB. Do đó, lại có một câu hỏi `"vì sao sau khi nhập vào, thanh ghi trong trường hợp này được cung cấp địa chỉ trỏ đến chuỗi ASCII ấy, nhưng khi trình gỡ lỗi hiện ra lại như thể không leak được gì?"`, câu trả lời được liệt kê rõ ràng như sau:
+- **Thứ nhất:** tám byte đầu tiên được hiển thị trong phần thanh ghi không bao gồm byte tiếp theo. Thế nên `\a` vắng mặt ở tính năng chú thích thanh ghi trong trình gỡ lỗi không có nghĩa là byte tương ứng không nằm trong bộ nhớ.
 - **Thứ hai:** `x/s` diễn giải dữ liệu tại địa chỉ được cung cấp như một chuỗi C kết thúc bằng byte null. Nghĩa là nó sẽ dịch cho đến khi đến null-byte thì dừng.
 
 Do đó, việc phát hiện các byte được leak như `\a` thông qua `x/s` không bị hạn chế bởi quy tắc diễn giải, vì thế đọc được kỹ hơn là điều khá dễ hiểu. Vậy nên, phần này đã được làm rõ, hàm có lỗi OOB và làm rò rỉ được các giá trị tùy thuộc vào độ dài của payload cung cấp vào và có thể được tính toán để leak các giá trị mong muốn trong phạm vi giới hạn của vùng nhớ đệm bên trong nó. Tiếp theo chúng tôi sẽ phân tích thêm lỗi tràn bộ đệm trong hàm `get_wish()` để xem hiện tượng có thể xảy ra tại tiểu mục `4.3.2`.
@@ -338,7 +340,7 @@ Phần này sẽ phân tích lỗi tràn bộ đệm trong hàm `get_wish()`, đ
 	<b>Hình 4.3.2a: breakpoint và chạy đến API read() trong hàm get_wish().</b>
 </p>
 
-kết quả cho thấy, GDB đang dừng tại `read()` và nhìn kỹ nó cho phép đọc đến `0x220` tương ứng `544` byte mà vùng nhớ đệm tại hàm này chỉ `512` byte. Chúng tôi sẽ tiếp tục thực thi hàm và dùng `pwn cyclic` để truyền vào `544` byte vào xem chuyện gì xảy ra:
+kết quả cho thấy, trình gỡ lỗi đang dừng tại `read()` và nhìn kỹ nó cho phép đọc đến `0x220` tương ứng `544` byte mà vùng nhớ đệm tại hàm này chỉ `512` byte. Chúng tôi sẽ tiếp tục thực thi hàm và dùng `pwn cyclic` để truyền vào `544` byte vào xem chuyện gì xảy ra:
 
 <a id="hinh-431-send4"></a>
 
@@ -351,10 +353,17 @@ kết quả cho thấy, GDB đang dừng tại `read()` và nhìn kỹ nó cho p
 	<b>Hình 4.3.2b: truyền vào 544 byte ngẫu nhiên từ pwn cyclic.</b>
 </p>
 
-kết quả cho thấy, ba thanh ghi RSP,RSI,RBP đều bị ghi đè. Lý do khiến chương trình chưa crash là vì GDB vẫn đang dừng tại instruction `NOP` và chưa đến `ret`, nên RIP vẫn chứa instruction address hợp lệ. Như thế, đó là dấu hiệu của lỗi tràn bộ đệm có trong hàm. Phần tiếp theo chúng tôi cần phải phân tích stack để tìm ra con đường khai thác hợp lý nhất trước khi tạo mã tại chương `5`.
+kết quả cho thấy, ba thanh ghi RSP,RSI,RBP đều bị ghi đè. Lý do khiến chương trình chưa crash là vì trình gỡ lỗi vẫn đang dừng tại instruction `NOP` và chưa đến `ret`, nên RIP vẫn chứa instruction address hợp lệ. Như thế, đó là dấu hiệu của lỗi tràn bộ đệm có trong hàm. Phần tiếp theo chúng tôi cần phải phân tích ngăn xếp để tìm ra con đường khai thác hợp lý nhất trước khi tạo mã tại chương `5`.
 
 ## 5.Gia công mã khai thác
-### 5.1 Phân tích và gia công mô hình stack
+### 5.1 Phân tích và gia công mô hình ngăn xếp
+
+Nối tiếp tiểu mục trước, sau khi biết được hai lỗi bảo mật tồn tại trong chương trình kèm theo các kết quả đầu ra thông qua việc kiểm chứng bằng trình gỡ lỗi, chúng tôi ghi nhận hiện tượng và sự thay đổi ngăn xếp chịu ảnh hưởng tác động của dữ liệu đầu vào. Do đó, phần này sẽ phân tích và vẽ nên sơ đồ ngăn xếp minh họa cho mục đích xác định hướng đi trước khi gia công mã khai thác. Dựa vào các dữ liệu, chúng tôi cho sơ đồ sau:
+
+```
+
+```
+
 ### 5.2 Khởi tạo tiến trình con và bidirectional I/O
 ### 5.3 Cơ chế tự động điền tham số
 ### 5.4 Cung cấp padding và lấy địa chỉ leak
