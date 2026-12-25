@@ -1,7 +1,7 @@
 ---
 Author: Trần Quang Hào
 date:
-categores: ["Pwnable", "Reverse engineering"]
+categories: ["Pwnable", "Reverse engineering"]
 ---
 
 # Report : nghiên cứu bài ret2shellcode cần leak địa chỉ của ngăn xếp
@@ -144,7 +144,7 @@ Ret2shellcode cần leak trong trường hợp này là việc dựa vào lỗ h
 
 ### 3.2 Vì sao bài này lại cần đến việc leak địa chỉ của ngăn xếp?
 
-Giả thuyết là vì cơ chế làm rối địa chỉ. Cụ thể, do các con trỏ/thanh ghi CPU trỏ tới vùng nhớ (stack, heap, thư viện, binary) nên chúng sẽ bị làm rối địa chỉ bởi cơ chế ASLR trên linux. Do đó, khi truy cập vào các địa chỉ ấy mà không leak để tính ngược lại thì sẽ bị thất bại nếu khai thác trong đợt chạy chương trình tiếp theo. Chúng tôi sẽ phân tích sâu hơn để đối chiếu với điều này tại các chương sau.
+Giả thuyết là vì cơ chế làm rối địa chỉ. Cụ thể, do các con trỏ/thanh ghi CPU trỏ tới vùng nhớ (stack, heap, thư viện, binary) nên chúng sẽ bị làm rối địa chỉ bởi cơ chế ASLR trên linux. Do đó, dù lỗ hổng tràn bộ đệm cho phép điều khiển luồng thực thi, song sự hiện diện của cơ chế này khiến địa chỉ đích không thể được xác định trước nếu thiếu thông tin rò rỉ từ ngăn xếp. Chúng tôi sẽ phân tích sâu hơn để đối chiếu với điều này tại các chương sau.
 
 ### 3.3 Cấu trúc chuỗi của Ret2shellcode trong trường hợp này
 
