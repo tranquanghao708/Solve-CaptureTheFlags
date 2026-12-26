@@ -374,7 +374,44 @@ RBP-16  | Local Valriables | ---> |  'AAAAAAAAAAAAAAA' |
         └──────────────────┘      └────────────────────┘
 ```
 
+như thế, chúng tôi đã hoàn tất xây dựng mô hình. Kế tiếp, cần phải vận dụng nó với chương trình khai thác thật, để làm được điều đó thì cần phải khởi chạy mục tiêu, vì thế chúng tôi sẽ xây dựng cơ chế đáp ứng điều đó tại mục `5.2`.
+
 ### 5.2 Khởi tạo tiến trình con và bidirectional I/O
+
+Nối tiếp mục trước, sau khi vẽ nên sơ đồ ngăn xếp và tìm được hướng đi. Chúng tôi sẽ triển khai nó thành một phần cơ chế trong chương trình khai thác, mở đầu là cơ chế khởi tạo tiến trình con và giao tiếp hai chiều, bởi vì khi thực hiện khai thác một chương trình, đặc biệt để lấy quyền truy cập lệnh, cần có hai đầu giao tiếp (gửi đi yêu cầu và nhận lại kết quả), nếu không thì chỉ có thể thực thi được đoạn shellcode nhưng không thể điều khiển lẫn tăng tối đa cơ hội kiểm soát khi đã khai thác thành công, nên việc khởi tạo cơ chế này ngay khi mở đầu là điều vô cùng quan trọng và cần thiết.
+
+Để thực hiện được nó, chúng tôi sẽ khởi tạo trước tiến trình để chạy chương trình mục tiêu, thành lập đường ống bởi API `pipe()` cho giao tiếp hai chiều:
+
+```c
+	int pipe_to_child[2]; //khởi tạo hai ống pipe.
+	int pipe_to_parent[2];
+
+	pipe(pipe_to_child);
+	pipe(pipe_to_parent);
+
+	pid_t process = fork(); //khởi tạo tiến trình.
+	printf("[+] Process %d has been created\n", process);
+
+	if(process == 0){
+		//child
+		close(pipe_to_child[1]);
+		close(pipe_to_parent[0]);
+
+		dup2(pipe_to_child[0], 0);
+		dup2(pipe_to_parent[1], 1);
+
+		close(pipe_to_child[0]);
+		close(pipe_to_parent[1]);
+
+		execl("./bof6", "./bof6", (char*)NULL);
+	}
+
+	close(pipe_to_child[0]);
+	close(pipe_to_parent[1]);
+
+	printf("[*] PID process: %d\n", process);
+```
+
 ### 5.3 Cơ chế tự động điền tham số
 ### 5.4 Cung cấp padding và lấy địa chỉ leak
 ### 5.5 Tính toán địa chỉ và gia công tải trọng khai thác
