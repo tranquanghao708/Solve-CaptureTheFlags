@@ -54,6 +54,7 @@ categories: ["Pwnable", "Reverse engineering"]
 | I/O | Input/Output | Nhập/Xuất |
 | ASLR | Address Space Layout Randomization | ngẫu nhiên hóa bố cục không gian địa chỉ |
 | PIE | Position-Independent Executable | Tệp thực thi độc lập vị trí |
+| FD | File Descriptor | Bộ mô tả tệp |
 
 </div>
 
@@ -374,7 +375,7 @@ RBP-16  | Local Valriables | ---> |  'AAAAAAAAAAAAAAA' |
         └──────────────────┘      └────────────────────┘
 ```
 
-như thế, chúng tôi đã hoàn tất xây dựng mô hình. Kế tiếp, cần phải vận dụng nó với chương trình khai thác thật, để làm được điều đó thì cần phải khởi chạy mục tiêu, vì thế chúng tôi sẽ xây dựng cơ chế đáp ứng điều đó tại mục `5.2`.
+như thế, chúng tôi đã hoàn tất xây dựng mô hình. Kế tiếp, cần phải vận dụng nó với chương trình khai thác thật, để làm được điều đó thì cần phải khởi chạy mục tiêu, vì thế chúng tôi sẽ xây dựng cơ chế ấy tại mục `5.2`.
 
 ### 5.2 Khởi tạo tiến trình con và bidirectional I/O
 
@@ -411,6 +412,8 @@ Nối tiếp mục trước, sau khi vẽ nên sơ đồ ngăn xếp và tìm đ
 
 	printf("[*] PID process: %d\n", process);
 ```
+
+dựa vào đoạn mã trên, khi hai ống truyền `pipe()` được khởi tạo thì sẽ làm hai cầu nối giữa tiến trình cha và con, nhờ hai cầu nối này mới có thể di chuyển dữ liệu giữa hai chương trình, vì thế góp phần quan trọng cho việc xây dựng các cơ chế tại các mục sau.
 
 ### 5.3 Cơ chế tự động điền tham số
 ### 5.4 Cung cấp padding và lấy địa chỉ leak
