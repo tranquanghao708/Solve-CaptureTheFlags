@@ -250,7 +250,7 @@ Phần này, chúng tôi sẽ xem sơ qua trước cách thức chương trình 
 </tr>
 </table>
 
-sau khi truy cập vào hai hàm lệnh, với `get_name()` chúng tôi phát hiện có lỗi rò rỉ truy cập quá phần tử hiện có khi khai báo một mảng (lỗi OOB - out of bound), cụ thể tại phần:
+sau khi truy cập vào hai hàm lệnh, với `get_name()` chúng tôi phát hiện có lỗi rò rỉ truy cập quá phần tử (OOB - out of bound) khi khai báo một mảng, cụ thể tại phần:
 
 ```c
 char local_58 [80];
@@ -361,7 +361,17 @@ kết quả cho thấy, ba thanh ghi RSP,RSI,RBP đều bị ghi đè. Lý do kh
 Nối tiếp tiểu mục trước, sau khi biết được hai lỗi bảo mật tồn tại trong chương trình (tràn bộ đệm, truy cập ngoài giới hạn) kèm theo các kết quả đầu ra tại [hình 4.3.1b](#hinh-431-send1), [hình 4.3.1c](#hinh-431-send2), [hình 4.3.2b](#hinh-431-send4) thông qua việc kiểm chứng bằng trình gỡ lỗi, chúng tôi ghi nhận hiện tượng và sự thay đổi ngăn xếp chịu ảnh hưởng tác động của dữ liệu đầu vào. Do đó, phần này sẽ phân tích và vẽ nên sơ đồ ngăn xếp minh họa cho mục đích xác định hướng đi trước khi gia công mã khai thác. Dựa vào các dữ liệu, chúng tôi cho sơ đồ sau:
 
 ```
-
+        ┌──────────────────┐      ┌────────────────────┐
+RBP+8   |   Return address | ---> |  address shellcode | <-- địa chỉ đã được tính sau khi
+        |                  |      |                    |     có dữ liệu rò rỉ từ ngăn xếp 
+        ├──────────────────┤      ├────────────────────┤
+RBP     |    Saved RBP     | ---> |  'AAAAAAAAAAAAAAA' |
+        ├──────────────────┤      ├────────────────────┤
+RBP-8   |     Padding      | ---> |  'AAAAAAAAAAAAAAA' | <-- Do chương trình không có canary
+        ├──────────────────┤      ├────────────────────┤     nên sẽ padding đến Return address
+RBP-16  | Local Valriables | ---> |  'AAAAAAAAAAAAAAA' |
+        | Buffer           |      |  shellcode address |
+        └──────────────────┘      └────────────────────┘
 ```
 
 ### 5.2 Khởi tạo tiến trình con và bidirectional I/O
