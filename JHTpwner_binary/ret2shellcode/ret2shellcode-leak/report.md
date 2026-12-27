@@ -35,8 +35,18 @@ categories: ["Pwnable", "Reverse engineering"]
   - [5.5 Tính toán địa chỉ và gia công tải trọng khai thác](#55-tính-toán-địa-chỉ-và-gia-công-tải-trọng-khai-thác)
   - [5.6 Gửi payload và khởi tạo bidirectional I/O relay giao tiếp với chương trình mục tiêu](#56-gửi-payload-và-khởi-tạo-bidirectional-io-relay-giao-tiếp-với-chương-trình-mục-tiêu)
   - [5.7 Lắp ráp thành mã khai thác hoàn chỉnh](#57-lắp-ráp-thành-mã-khai-thác-hoàn-chỉnh)
-- [6.Khai thác, kiểm chứng và kết quả](#6khai-thác-kiểm-chứng-và-kết-quả)
-- [7.Tổng kết](#7tổng-kết)
+- [6.Thực nghiệm và kiểm chứng](#6thực-nghiệm-và-kiểm-chứng)
+  - 6.1 Mục tiêu kiểm chứng
+  - 6.2 Điều kiện và tiêu chí đánh giá
+  - 6.3 Kết quả quan sát
+  - 6.4 Đối chiếu với giả thuyết ban đầu
+  - 6.5 Sai lệch, giới hạn và khả năng tái lập
+- [7.Tổng kết và kiến nghị](#7tổng-kết-và-kiến-nghị)
+  - 7.1 Kết quả đạt được
+  - 7.2 Nguyên nhân và tác động của lỗ hổng
+  - 7.3 Biện pháp khắc phục và phòng ngừa
+  - 7.4 Hạn chế của nghiên cứu
+  - 7.5 Hướng nghiên cứu tiếp theo
 - [8.Tài liệu tham khảo](#8tài-liệu-tham-khảo)
 
 ---
@@ -451,11 +461,14 @@ kết quả trên cho thấy, khi chương trình mục tiêu được thực th
 cách hoạt động của nó: khởi tạo một mảng `tmp[1024]` để lưu tạm các chuỗi đọc được từ tiến trình con thông qua ống truyền `pipe_to_parent[0]`, gắn ký tự kết thúc vào cuối mảng để đảm bảo ngắt chuỗi - tránh lỗi rò rỉ tiềm ẩn, sau đó sử dụng hàm `strstr()` để tìm kiếm ký tự `"> "`, nếu phát hiện nó tồn tại và khớp với mẫu tương ứng thì sẽ thoát vòng lặp và ghi tham số `1` vào trong tùy chọn, sử dụng newline `\n` để xuống dòng tương ứng vơi nút enter. Vì thế, phần này đã hoàn tất việc tự động thêm tham số để chuyển hướng sang hàm có lỗi rò rỉ, nhưng hướng đi tiếp theo là việc tính toán, xác định địa chỉ mà tôi cần sử dụng trên ngăn xếp và lưu chúng vào bộ đệm, kỹ thuật này sẽ được trình bày tại mục `5.4`.
 
 ### 5.4 Cung cấp padding và lấy địa chỉ leak
+
+Nối tiếp mục trước, khi cung cấp tham số vào bảng tùy chọn - chương trình sẽ chuyển hướng vào hàm `get_name()` có lỗi rò rỉ, nhờ đó mà mở nên cơ hội cung cấp padding và lấy được địa chỉ trên ngăn xếp. Tuy nhiên, tôi cần phải xác định cần phải lấy địa chỉ nào phù hợp nhất cho công đoạn khai thác, bằng cách phân tích và xác định các vùng nhớ ấy trên ngăn xếp thông qua trình gỡ lỗi.
+
 ### 5.5 Tính toán địa chỉ và gia công tải trọng khai thác
 ### 5.6 Gửi payload và khởi tạo bidirectional I/O relay giao tiếp với chương trình mục tiêu
 ### 5.7 Lắp ráp thành mã khai thác hoàn chỉnh
-## 6.Khai thác, kiểm chứng và kết quả
-## 7.Tổng kết
+## 6.Thực nghiệm và kiểm chứng
+## 7.Tổng kết và kiến nghị
 ## 8.Tài liệu tham khảo
 
 [^bel]: BEL (Bell) là ký tự điều khiển ASCII có giá trị `0x07`, thông thường biểu diễn `\a` trong bộ nhớ. Tính năng điển hình là khi được in ra terminal hoặc console hỗ trợ, nó yêu cầu phát ra tiếng bíp/chuông ngắn hoặc nháy cảnh báo (tùy trình giả lập terminal, cấu hình âm thanh hoặc OS có bật bell hay không).
