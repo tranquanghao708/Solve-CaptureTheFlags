@@ -20,7 +20,7 @@ categories: ["Pwnable", "Reverse engineering"]
   - [3.1 Ret2shellcode cần leak là gì?](#31-ret2shellcode-cần-leak-là-gì)
   - [3.2 Vì sao bài này lại cần đến việc leak địa chỉ của ngăn xếp?](#32-vì-sao-bài-này-lại-cần-đến-việc-leak-địa-chỉ-của-ngăn-xếp)
   - [3.3 Cấu trúc chuỗi của Ret2shellcode trong trường hợp này](#33-cấu-trúc-chuỗi-của-ret2shellcode-trong-trường-hợp-này)
-  - [3.4 Ngăn xếp như thế nào khi cấu trúc ấy được thực thi?](#34-ngan-xep-như-thế-nào-khi-cấu-trúc-ấy-được-thực-thi)
+  - [3.4 Ngăn xếp như thế nào khi cấu trúc ấy được thực thi?](#34-ngăn-xếp-như-thế-nào-khi-cấu-trúc-ấy-được-thực-thi)
 - [4.Phân tích và lỗ hổng trong chương trình mục tiêu](#4phân-tích-và-lỗ-hổng-trong-chương-trình-mục-tiêu)
   - [4.1 Kiểm tra cơ chế bảo mật thông qua Checksec](#41-kiểm-tra-cơ-chế-bảo-mật-thông-qua-checksec)
   - [4.2 Tổng quan, khám phá sơ qua với decompiler Ghidra](#42-tổng-quan-khám-phá-sơ-qua-với-decompiler-ghidra)
@@ -419,7 +419,7 @@ dựa vào đoạn mã trên, khi hai ống truyền `pipe()` được khởi t�
 
 Nối tiếp mục trước, khi đã khởi tạo tiến trình con, tôi cần biết khi chương trình mục tiêu được thực thi nó sẽ trả về gì, để kiểm chứng điều đó tôi phải khởi chạy chúng trước để khám phá thêm:
 
-> ./bof4
+> ./bof6
 
 <a id="hinh-431-send5"></a>
 
@@ -448,7 +448,7 @@ kết quả trên cho thấy, khi chương trình mục tiêu được thực th
 	printf(GREEN "[+] Send '1' into the program target sucessfully\n" RESET);
 ```
 
-cách hoạt động của nó: khởi tạo một mảng `tmp[1024]` để lưu tạm các chuỗi đọc được từ tiến trình con thông qua ống truyền `pipe_to_parent[0]`, gắn ký tự kết thúc vào cuối mảng để đảm bảo ngắt chuỗi - tránh lỗi rò rỉ tiềm ẩn, sau đó sử dụng hàm `strstr()` để tìm kiếm ký tự `"> "`, nếu phát hiện nó tồn tại và khớp với mẫu tương ứng thì sẽ thoát vòng lặp và ghi tham số `1` vào trong tùy chọn.
+cách hoạt động của nó: khởi tạo một mảng `tmp[1024]` để lưu tạm các chuỗi đọc được từ tiến trình con thông qua ống truyền `pipe_to_parent[0]`, gắn ký tự kết thúc vào cuối mảng để đảm bảo ngắt chuỗi - tránh lỗi rò rỉ tiềm ẩn, sau đó sử dụng hàm `strstr()` để tìm kiếm ký tự `"> "`, nếu phát hiện nó tồn tại và khớp với mẫu tương ứng thì sẽ thoát vòng lặp và ghi tham số `1` vào trong tùy chọn, sử dụng newline `\n` để xuống dòng tương ứng vơi nút enter. Vì thế, phần này đã hoàn tất việc tự động thêm tham số để chuyển hướng sang hàm có lỗi rò rỉ, nhưng hướng đi tiếp theo là việc tính toán, xác định địa chỉ mà tôi cần sử dụng trên ngăn xếp và lưu chúng vào bộ đệm, kỹ thuật này sẽ được trình bày tại mục `5.4`.
 
 ### 5.4 Cung cấp padding và lấy địa chỉ leak
 ### 5.5 Tính toán địa chỉ và gia công tải trọng khai thác
