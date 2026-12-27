@@ -79,9 +79,9 @@ categories: ["Pwnable", "Reverse engineering"]
 
 Việc nghiên cứu lỗ hổng bảo mật trong chương trình nhị phân đòi hỏi kiến thức về hệ thống máy tính và lập trình. Tuy nhiên, khả năng sử dụng công cụ không đồng nghĩa với việc hiểu được bản chất của một lỗ hổng. Giá trị của quá trình nghiên cứu nằm ở khả năng giải thích nguyên nhân, điều kiện phát sinh và tác động của lỗi trong môi trường thực thi cụ thể.
 
-Chúng tôi lựa chọn nghiên cứu trường hợp ret2shellcode có sử dụng thông tin rò rỉ địa chỉ ngăn xếp nhằm làm rõ mối liên hệ giữa lỗi lập trình, tổ chức bộ nhớ và các cơ chế bảo vệ chương trình. Trường hợp này cũng cho thấy vì sao việc đánh giá mức độ an toàn của một chương trình không thể chỉ dựa trên sự hiện diện của các cơ chế bảo vệ mà bỏ qua những lỗi tồn tại trong quá trình xử lý dữ liệu.
+Tôi lựa chọn nghiên cứu trường hợp ret2shellcode có sử dụng thông tin rò rỉ địa chỉ ngăn xếp nhằm làm rõ mối liên hệ giữa lỗi lập trình, tổ chức bộ nhớ và các cơ chế bảo vệ chương trình. Trường hợp này cũng cho thấy vì sao việc đánh giá mức độ an toàn của một chương trình không thể chỉ dựa trên sự hiện diện của các cơ chế bảo vệ mà bỏ qua những lỗi tồn tại trong quá trình xử lý dữ liệu.
 
-Thông qua báo cáo, chúng tôi mong muốn kết nối kiến thức về lập trình C và hệ thống máy tính với quá trình phân tích chương trình nhị phân. Tài liệu hướng đến người học lập trình, người nghiên cứu hệ thống và người quan tâm đến an toàn phần mềm, với trọng tâm là giải thích nguyên nhân và tác động của lỗi dựa trên bằng chứng quan sát được.
+Thông qua báo cáo, tôi mong muốn kết nối kiến thức về lập trình C và hệ thống máy tính với quá trình phân tích chương trình nhị phân. Tài liệu hướng đến người học lập trình, người nghiên cứu hệ thống và người quan tâm đến an toàn phần mềm, với trọng tâm là giải thích nguyên nhân và tác động của lỗi dựa trên bằng chứng quan sát được.
 
 ### 2.2 Vấn đề nghiên cứu
 
@@ -118,7 +118,7 @@ Các nhận định chưa có đủ bằng chứng được trình bày dưới 
 
 ### 2.6 Môi trường thực nghiệm
 
-Chúng tôi đã thực hiện khai thác và phân tích bài nhị phân này trong môi trường:
+Tôi đã thực hiện khai thác và phân tích bài nhị phân này trong môi trường:
 
 | Môi trường | Phiên bản |
 |:-|:-|
@@ -136,7 +136,7 @@ Chúng tôi đã thực hiện khai thác và phân tích bài nhị phân này 
 
 > Các công cụ và kernel được sử dụng là phiên bản tại thời điểm thực hiện (tháng 12/2026).
 
-các thông tin không xác định, chúng tôi đã tải bài nhị phân trên mạng và không rõ mã nguồn và trình biên dịch tại đó như thế nào. Các thông tin đã được liệt kê chính là môi trường đã giải bài nhị phân ấy. Lưu ý, Compiler là phiên bản được đọc tại `readelf -n` dump từ section `.comment`, nơi GCC, Clang hoặc Rustc thường ghi chuỗi phiên bản.
+các thông tin không xác định, tôi đã tải bài nhị phân trên mạng và không rõ mã nguồn và trình biên dịch tại đó như thế nào. Các thông tin đã được liệt kê chính là môi trường đã giải bài nhị phân ấy. Lưu ý, Compiler là phiên bản được đọc tại `readelf -n` dump từ section `.comment`, nơi GCC, Clang hoặc Rustc thường ghi chuỗi phiên bản.
 
 ---
 
@@ -147,7 +147,7 @@ Ret2shellcode cần leak trong trường hợp này là việc dựa vào lỗ h
 
 ### 3.2 Vì sao bài này lại cần đến việc leak địa chỉ của ngăn xếp?
 
-Giả thuyết là vì cơ chế làm rối địa chỉ. Cụ thể, do các con trỏ/thanh ghi CPU trỏ tới vùng nhớ (ngăn xếp, heap, thư viện, binary) nên chúng sẽ bị làm rối địa chỉ bởi cơ chế ASLR trên linux. Do đó, dù lỗ hổng tràn bộ đệm cho phép điều khiển luồng thực thi, song sự hiện diện của cơ chế này khiến địa chỉ đích không thể được xác định trước nếu thiếu thông tin rò rỉ từ ngăn xếp. Chúng tôi sẽ phân tích sâu hơn để đối chiếu với điều này tại các chương sau.
+Giả thuyết là vì cơ chế làm rối địa chỉ. Cụ thể, do các con trỏ/thanh ghi CPU trỏ tới vùng nhớ (ngăn xếp, heap, thư viện, binary) nên chúng sẽ bị làm rối địa chỉ bởi cơ chế ASLR trên linux. Do đó, dù lỗ hổng tràn bộ đệm cho phép điều khiển luồng thực thi, song sự hiện diện của cơ chế này khiến địa chỉ đích không thể được xác định trước nếu thiếu thông tin rò rỉ từ ngăn xếp. tôi sẽ phân tích sâu hơn để đối chiếu với điều này tại các chương sau.
 
 ### 3.3 Cấu trúc chuỗi của Ret2shellcode trong trường hợp này
 
@@ -186,7 +186,7 @@ như thế, khi cấu trúc được thực thi, chương trình sẽ gọi vào
 ## 4.Phân tích và lỗ hổng trong chương trình mục tiêu
 ### 4.1 Kiểm tra cơ chế bảo mật thông qua Checksec
 
-Đầu tiên, chúng tôi cần kiểm tra chương trình có những cơ chế bảo mật gì thông qua Checksec:
+Đầu tiên, tôi cần kiểm tra chương trình có những cơ chế bảo mật gì thông qua Checksec:
 
 <a id="hinh-4-1-kiemtracochebaomattrongchuongtrinhthongquachecksec"></a>
 <p align="center">
@@ -204,11 +204,11 @@ kết quả cho thấy:
 + `No Stripped`: Không xóa symbol sau khi biên dịch.
 + `NX unknown - GNU_STACK missing`: Cho phép thực thi trên ngăn xếp và thiếu `GNU_STACK` có thể dẫn đến hành vi mặc định tùy loader/kernel.
 
-Như thế, khi biên dịch chương trình không có các cờ bảo vệ quan trọng cũng đồng nghĩa sự giảm đi đáng kể tính bảo mật của chương trình, tuy nhiên thiếu các cơ chế ấy không có nghĩa chương trình có lỗ hổng, điều này còn phụ thuộc vào tính lập trình của developer trước khi biên dịch. Nên chúng tôi cần phân tích sâu vào các cơ chế bên trong nó tại mục `4.2`.
+Như thế, khi biên dịch chương trình không có các cờ bảo vệ quan trọng cũng đồng nghĩa sự giảm đi đáng kể tính bảo mật của chương trình, tuy nhiên thiếu các cơ chế ấy không có nghĩa chương trình có lỗ hổng, điều này còn phụ thuộc vào tính lập trình của developer trước khi biên dịch. Nên tôi cần phân tích sâu vào các cơ chế bên trong nó tại mục `4.2`.
 
 ### 4.2 Tổng quan, khám phá sơ qua với decompiler Ghidra
 
-Phần này, chúng tôi sẽ xem sơ qua trước cách thức chương trình mục tiêu hoạt động thế nào, để định nghĩa lại và giúp các hướng đi khác trở nên ý nghĩa hơn:
+Phần này, tôi sẽ xem sơ qua trước cách thức chương trình mục tiêu hoạt động thế nào, để định nghĩa lại và giúp các hướng đi khác trở nên ý nghĩa hơn:
 
 <a id="hinh-4-2-khamphasoquavoidecompilerghidra"></a>
 <p align="center">
@@ -220,7 +220,7 @@ Phần này, chúng tôi sẽ xem sơ qua trước cách thức chương trình 
 	<b>Hình 4.2a: khám phá sơ qua với decompiler Ghidra.</b>
 </p>
 
-Đầu tiên là hàm `init()`, có chức năng vùng nhớ đệm, chúng tôi bỏ qua nó vì không phải mục tiêu chính. Kế tiếp là một vòng lặp vô hạn và tham số tùy chọn, nếu đúng `1` hoặc `2` thì gọi hàm tương ứng, không thì thoát vòng lặp lẫn chương trình. Chúng tôi sẽ khám phá thêm bên trong hai hàm ấy là gì:
+Đầu tiên là hàm `init()`, có chức năng vùng nhớ đệm, tôi bỏ qua nó vì không phải mục tiêu chính. Kế tiếp là một vòng lặp vô hạn và tham số tùy chọn, nếu đúng `1` hoặc `2` thì gọi hàm tương ứng, không thì thoát vòng lặp lẫn chương trình. tôi sẽ khám phá thêm bên trong hai hàm ấy là gì:
 
 <table>
 <tr>
@@ -251,7 +251,7 @@ Phần này, chúng tôi sẽ xem sơ qua trước cách thức chương trình 
 </tr>
 </table>
 
-sau khi truy cập vào hai hàm lệnh, với `get_name()` chúng tôi phát hiện có lỗi rò rỉ truy cập quá phần tử (OOB - out of bound) khi khai báo một mảng, cụ thể tại phần:
+sau khi truy cập vào hai hàm lệnh, với `get_name()` tôi phát hiện có lỗi rò rỉ truy cập quá phần tử (OOB - out of bound) khi khai báo một mảng, cụ thể tại phần:
 
 ```c
 char local_58 [80];
@@ -261,12 +261,12 @@ read(0,local_58,0x50); // 0x50 dịch ra cơ số 10 là 80.
 
 khai báo `local_58[80]` tính từ (`0..79`) nhưng chương trình đọc vào `80` byte tính từ (`0..80`) nên vượt ranh giới của mảng, khi `read()` không ghi byte kết thúc chuỗi, ranh giới in bị đẩy vượt mảng - tạo kênh rò rỉ địa chỉ ngăn xếp. Nhờ kênh rò rỉ này, độ lệch tới shellcode mới có thể được nội suy cho từng lần chạy. Tiếp theo, đến hàm `get_wish()` lại có thêm một lỗi tràn bộ đệm, cụ thể bên trong được cấp phát một vùng nhớ có giới hạn `512` byte, tuy nhiên khi dùng tính năng đọc thông qua API `read()` lại cho phép cung cấp lên đến `0x220` tương đương `544` byte, khi không có cơ chế như canary/shadow stack - chuỗi nhập vào sẽ ghi đè các vùng nhớ trên ngăn xếp thông qua lỗi, nhờ đó mà có thể chiếm quyền điều khiển chương trình để truy cập các địa chỉ mong muốn.
 
-Do đó chúng tôi đã phát hiện hai lỗ hổng riêng lẻ tại mỗi hàm trong chương trình. Ngoài ra, kết hợp với các cơ chế bảo mật bị tắt nên sẽ tạo điều kiện tấn công tốt và dễ dàng hơn lại là một lỗ hổng lớn liền kề. Vậy nên, tổng quan sơ qua thì đây khả năng là một chương trình yêu cầu người dùng nhập vào tham số để tùy chọn/tên-tuổi bình thường và đầy rủi ro, nhưng để đảm bảo có cái nhìn sâu sắc hơn, chúng tôi sẽ phân tích động hai lỗi này thông qua trình gỡ lỗi tại mục `4.3`.
+Do đó tôi đã phát hiện hai lỗ hổng riêng lẻ tại mỗi hàm trong chương trình. Ngoài ra, kết hợp với các cơ chế bảo mật bị tắt nên sẽ tạo điều kiện tấn công tốt và dễ dàng hơn lại là một lỗ hổng lớn liền kề. Vậy nên, tổng quan sơ qua thì đây khả năng là một chương trình yêu cầu người dùng nhập vào tham số để tùy chọn/tên-tuổi bình thường và đầy rủi ro, nhưng để đảm bảo có cái nhìn sâu sắc hơn, tôi sẽ phân tích động hai lỗi này thông qua trình gỡ lỗi tại mục `4.3`.
 
 ### 4.3 Phân tích động trên trình gỡ lỗi
 #### 4.3.1 Kiểm thử lỗi rò rỉ bộ nhớ
 
-Phần này, chúng tôi sẽ phân tích hàm `get_name()` về lỗi truy cập ngoài giới hạn cho mục đích xem cách nó leak địa chỉ ra như thế nào. Đầu tiên, chúng tôi breakpoint tại instruction call API `read()` của nó, khi bảng chọn tham số hiện ra - hãy chọn `1`:
+Phần này, tôi sẽ phân tích hàm `get_name()` về lỗi truy cập ngoài giới hạn cho mục đích xem cách nó leak địa chỉ ra như thế nào. Đầu tiên, tôi breakpoint tại instruction call API `read()` của nó, khi bảng chọn tham số hiện ra - hãy chọn `1`:
 
 <a id="hinh-431-break1"></a>
 
@@ -279,7 +279,7 @@ Phần này, chúng tôi sẽ phân tích hàm `get_name()` về lỗi truy cậ
 	<b>Hình 4.3.1a: breakpoint API read() của hàm get_name().</b>
 </p>
 
-kết quả trên cho thấy, trình gỡ lỗi đang dừng tại điểm breakpoint, có thể xem thêm backtrace dưới cùng để biết thêm về đường đi của chương trình (hiện tại nó đang ở hàm `get_name()`). Tiếp theo, chúng tôi tiến hành `ni` cho nó được thực thi và thực hiện gửi một chuỗi vào để theo dõi sự kiện rò rỉ bộ nhớ, cụ thể sẽ gửi `1234567\n` (`\n` là xuống dòng sau khi enter, thường sẽ được gửi kèm):
+kết quả trên cho thấy, trình gỡ lỗi đang dừng tại điểm breakpoint, có thể xem thêm backtrace dưới cùng để biết thêm về đường đi của chương trình (hiện tại nó đang ở hàm `get_name()`). Tiếp theo, tôi tiến hành `ni` cho nó được thực thi và thực hiện gửi một chuỗi vào để theo dõi sự kiện rò rỉ bộ nhớ, cụ thể sẽ gửi `1234567\n` (`\n` là xuống dòng sau khi enter, thường sẽ được gửi kèm):
 
 <a id="hinh-431-send1"></a>
 
@@ -292,7 +292,7 @@ kết quả trên cho thấy, trình gỡ lỗi đang dừng tại điểm break
 	<b>Hình 4.3.1b: gửi chuỗi và theo dõi sự kiện rò rỉ.</b>
 </p>
 
-dựa vào kết quả, chúng tôi phân tích sau khi gửi một chuỗi, cả thanh ghi RSP lẫn RSI đều được thay đổi có giá trị là thứ vừa được đưa vào. Để ý kỹ:
+dựa vào kết quả, tôi phân tích sau khi gửi một chuỗi, cả thanh ghi RSP lẫn RSI đều được thay đổi có giá trị là thứ vừa được đưa vào. Để ý kỹ:
 
 ```
      ('1234567\n')
@@ -307,7 +307,7 @@ dựa vào kết quả, chúng tôi phân tích sau khi gửi một chuỗi, c�
    └────────────────────────────── (ASCII newline "\n")
 ```
 
-thoáng qua chỉ là một chuỗi ASCII đọc từ little endian bình thường, nhưng điều gì xảy ra nếu chúng tôi thực hiện đọc sâu hơn với lệnh `x/s`:
+thoáng qua chỉ là một chuỗi ASCII đọc từ little endian bình thường, nhưng điều gì xảy ra nếu tôi thực hiện đọc sâu hơn với lệnh `x/s`:
 
 <a id="hinh-431-send2"></a>
 
@@ -324,7 +324,7 @@ kết quả cho thấy, có một ký tự `\a`[^bel] sau chuỗi được nhậ
 - **Thứ nhất:** tám byte đầu tiên được hiển thị trong phần thanh ghi không bao gồm byte tiếp theo. Thế nên `\a` vắng mặt ở tính năng chú thích thanh ghi trong trình gỡ lỗi không có nghĩa là byte tương ứng không nằm trong bộ nhớ.
 - **Thứ hai:** `x/s` diễn giải dữ liệu tại địa chỉ được cung cấp như một chuỗi C kết thúc bằng byte null. Nghĩa là nó sẽ dịch cho đến khi đến null-byte thì dừng.
 
-Do đó, việc phát hiện các byte được leak như `\a` thông qua `x/s` không bị hạn chế bởi quy tắc diễn giải, vì thế đọc được kỹ hơn là điều khá dễ hiểu. Vậy nên, phần này đã được làm rõ, hàm có lỗi truy cập ngoài giới hạn và làm rò rỉ được các giá trị tùy thuộc vào độ dài của payload cung cấp vào và có thể được tính toán để leak các giá trị mong muốn trong phạm vi giới hạn của vùng nhớ đệm bên trong nó. Tiếp theo chúng tôi sẽ phân tích thêm lỗi tràn bộ đệm trong hàm `get_wish()` để xem hiện tượng có thể xảy ra tại tiểu mục `4.3.2`.
+Do đó, việc phát hiện các byte được leak như `\a` thông qua `x/s` không bị hạn chế bởi quy tắc diễn giải, vì thế đọc được kỹ hơn là điều khá dễ hiểu. Vậy nên, phần này đã được làm rõ, hàm có lỗi truy cập ngoài giới hạn và làm rò rỉ được các giá trị tùy thuộc vào độ dài của payload cung cấp vào và có thể được tính toán để leak các giá trị mong muốn trong phạm vi giới hạn của vùng nhớ đệm bên trong nó. Tiếp theo tôi sẽ phân tích thêm lỗi tràn bộ đệm trong hàm `get_wish()` để xem hiện tượng có thể xảy ra tại tiểu mục `4.3.2`.
 
 #### 4.3.2 Kiểm thử lỗi tràn bộ đệm
 
@@ -341,7 +341,7 @@ Phần này sẽ phân tích lỗi tràn bộ đệm trong hàm `get_wish()`, đ
 	<b>Hình 4.3.2a: breakpoint và chạy đến API read() trong hàm get_wish().</b>
 </p>
 
-kết quả cho thấy, trình gỡ lỗi đang dừng tại `read()` và nhìn kỹ nó cho phép đọc đến `0x220` tương ứng `544` byte mà vùng nhớ đệm tại hàm này chỉ `512` byte. Chúng tôi sẽ tiếp tục thực thi hàm và dùng `pwn cyclic` để truyền vào `544` byte vào xem chuyện gì xảy ra:
+kết quả cho thấy, trình gỡ lỗi đang dừng tại `read()` và nhìn kỹ nó cho phép đọc đến `0x220` tương ứng `544` byte mà vùng nhớ đệm tại hàm này chỉ `512` byte. tôi sẽ tiếp tục thực thi hàm và dùng `pwn cyclic` để truyền vào `544` byte vào xem chuyện gì xảy ra:
 
 <a id="hinh-431-send4"></a>
 
@@ -354,12 +354,12 @@ kết quả cho thấy, trình gỡ lỗi đang dừng tại `read()` và nhìn 
 	<b>Hình 4.3.2b: truyền vào 544 byte ngẫu nhiên từ pwn cyclic.</b>
 </p>
 
-kết quả cho thấy, ba thanh ghi RSP,RSI,RBP đều bị ghi đè. Lý do khiến chương trình chưa crash là vì trình gỡ lỗi vẫn đang dừng tại instruction `NOP` và chưa đến `ret`, nên RIP vẫn chứa instruction address hợp lệ. Như thế, đó là dấu hiệu của lỗi tràn bộ đệm có trong hàm. Phần tiếp theo chúng tôi cần phải phân tích ngăn xếp để tìm ra con đường khai thác hợp lý nhất trước khi tạo mã tại chương `5`.
+kết quả cho thấy, ba thanh ghi RSP,RSI,RBP đều bị ghi đè. Lý do khiến chương trình chưa crash là vì trình gỡ lỗi vẫn đang dừng tại instruction `NOP` và chưa đến `ret`, nên RIP vẫn chứa instruction address hợp lệ. Như thế, đó là dấu hiệu của lỗi tràn bộ đệm có trong hàm. Phần tiếp theo tôi cần phải phân tích ngăn xếp để tìm ra con đường khai thác hợp lý nhất trước khi tạo mã tại chương `5`.
 
 ## 5.Gia công mã khai thác
 ### 5.1 Phân tích và gia công mô hình ngăn xếp
 
-Nối tiếp tiểu mục trước, sau khi biết được hai lỗi bảo mật tồn tại trong chương trình (tràn bộ đệm, truy cập ngoài giới hạn) kèm theo các kết quả đầu ra tại [hình 4.3.1b](#hinh-431-send1), [hình 4.3.1c](#hinh-431-send2), [hình 4.3.2b](#hinh-431-send4) thông qua việc kiểm chứng bằng trình gỡ lỗi, chúng tôi ghi nhận hiện tượng và sự thay đổi ngăn xếp chịu ảnh hưởng tác động của dữ liệu đầu vào. Do đó, phần này sẽ phân tích và vẽ nên sơ đồ ngăn xếp minh họa cho mục đích xác định hướng đi trước khi gia công mã khai thác. Dựa vào các dữ liệu, chúng tôi cho sơ đồ sau:
+Nối tiếp tiểu mục trước, sau khi biết được hai lỗi bảo mật tồn tại trong chương trình (tràn bộ đệm, truy cập ngoài giới hạn) kèm theo các kết quả đầu ra tại [hình 4.3.1b](#hinh-431-send1), [hình 4.3.1c](#hinh-431-send2), [hình 4.3.2b](#hinh-431-send4) thông qua việc kiểm chứng bằng trình gỡ lỗi, tôi ghi nhận hiện tượng và sự thay đổi ngăn xếp chịu ảnh hưởng tác động của dữ liệu đầu vào. Do đó, phần này sẽ phân tích và vẽ nên sơ đồ ngăn xếp minh họa cho mục đích xác định hướng đi trước khi gia công mã khai thác. Dựa vào các dữ liệu, tôi cho sơ đồ sau:
 
 ```
         ┌──────────────────┐      ┌────────────────────┐
@@ -375,13 +375,13 @@ RBP-16  | Local Valriables | ---> |  'AAAAAAAAAAAAAAA' |
         └──────────────────┘      └────────────────────┘
 ```
 
-như thế, chúng tôi đã hoàn tất xây dựng mô hình. Kế tiếp, cần phải vận dụng nó với chương trình khai thác thật, để làm được điều đó thì cần phải khởi chạy mục tiêu, vì thế chúng tôi sẽ xây dựng cơ chế ấy tại mục `5.2`.
+như thế, tôi đã hoàn tất xây dựng mô hình. Kế tiếp, cần phải vận dụng nó với chương trình khai thác thật, để làm được điều đó thì cần phải khởi chạy mục tiêu, vì thế tôi sẽ xây dựng cơ chế ấy tại mục `5.2`.
 
 ### 5.2 Khởi tạo tiến trình con và bidirectional I/O
 
-Nối tiếp mục trước, sau khi vẽ nên sơ đồ ngăn xếp và tìm được hướng đi. Chúng tôi sẽ triển khai nó thành một phần cơ chế trong chương trình khai thác, mở đầu là cơ chế khởi tạo tiến trình con và giao tiếp hai chiều, bởi vì khi thực hiện khai thác một chương trình, đặc biệt để lấy quyền truy cập lệnh, cần có hai đầu giao tiếp (gửi đi yêu cầu và nhận lại kết quả), nếu không thì chỉ có thể thực thi được đoạn shellcode nhưng không thể điều khiển lẫn tăng tối đa cơ hội kiểm soát khi đã khai thác thành công, nên việc khởi tạo cơ chế này ngay khi mở đầu là điều vô cùng quan trọng và cần thiết.
+Nối tiếp mục trước, sau khi vẽ nên sơ đồ ngăn xếp và tìm được hướng đi. tôi sẽ triển khai nó thành một phần cơ chế trong chương trình khai thác, mở đầu là cơ chế khởi tạo tiến trình con và giao tiếp hai chiều, bởi vì khi thực hiện khai thác một chương trình, đặc biệt để lấy quyền truy cập lệnh, cần có hai đầu giao tiếp (gửi đi yêu cầu và nhận lại kết quả), nếu không thì chỉ có thể thực thi được đoạn shellcode nhưng không thể điều khiển lẫn tăng tối đa cơ hội kiểm soát khi đã khai thác thành công, nên việc khởi tạo cơ chế này ngay khi mở đầu là điều vô cùng quan trọng và cần thiết.
 
-Để thực hiện được nó, chúng tôi sẽ khởi tạo trước tiến trình để chạy chương trình mục tiêu, thành lập đường ống bởi API `pipe()` cho giao tiếp hai chiều:
+Để thực hiện được nó, tôi sẽ khởi tạo trước tiến trình để chạy chương trình mục tiêu, thành lập đường ống bởi API `pipe()` cho giao tiếp hai chiều:
 
 ```c
 	int pipe_to_child[2]; //khởi tạo hai ống pipe.
@@ -413,9 +413,43 @@ Nối tiếp mục trước, sau khi vẽ nên sơ đồ ngăn xếp và tìm đ
 	printf("[*] PID process: %d\n", process);
 ```
 
-dựa vào đoạn mã trên, khi hai ống truyền `pipe()` được khởi tạo thì sẽ làm hai cầu nối giữa tiến trình cha và con, nhờ hai cầu nối này mới có thể di chuyển dữ liệu giữa hai chương trình, vì thế góp phần quan trọng cho việc xây dựng các cơ chế tại các mục sau.
+dựa vào đoạn mã trên, khi hai ống truyền `pipe()` được khởi tạo thì sẽ làm hai cầu nối giữa tiến trình cha và con, nhờ hai cầu nối này mới có thể di chuyển dữ liệu giữa hai chương trình, vì thế góp phần quan trọng cho việc xây dựng các cơ chế tại các mục sau. Vì thế phần mở đầu đã hoàn tất, tiếp theo tôi sẽ xây dựng cơ chế tự động điền tham số tại mục `5.3`.
 
 ### 5.3 Cơ chế tự động điền tham số
+
+Nối tiếp mục trước, khi đã khởi tạo tiến trình con, tôi cần biết khi chương trình mục tiêu được thực thi nó sẽ trả về gì, để kiểm chứng điều đó tôi phải khởi chạy chúng trước để khám phá thêm:
+
+> ./bof4
+
+<a id="hinh-431-send5"></a>
+
+<p align="center">
+	<kbd>
+	<img src="image/image9.png">
+	</kbd>
+</p>
+<p align="center">
+	<b>Hình 5.3: khám phá đầu ra sau khi chương trình mục tiêu thực thi.</b>
+</p>
+
+kết quả trên cho thấy, khi chương trình mục tiêu được thực thi - nó sẽ yêu cầu người dùng nhập vào trước một giá trị số nguyên để chuyển hướng sang các hàm tương ứng (cơ chế đã được dịch ngược tại [Hình 4.2a](#hinh-4-2-khamphasoquavoidecompilerghidra)), chính vì cơ chế này là động cơ khiến tôi không thể chêm tải trọng tại đây. Do đó, xây dựng cơ chế tự động điền tham số trong trường hợp này là việc vô cùng quan trọng và cần thiết vì chúng có thể mở ra cánh cửa cho cả một chuỗi khai thác. Để làm được điều đó tôi sẽ sử dụng: một vòng lặp vô hạn, ống truyền của tiến trình con gửi sang tiến trình cha, hàm `strstr()`, `write()` và `read()`.
+
+```c
+	//đọc và tự động điền tham số vào.
+	char tmp[1024]; int n;
+	while(1){
+		n = read(pipe_to_parent[0], tmp, sizeof(tmp) - 1);
+		if(n < 0){perror("[ERR] Failed reading: "); break;}
+		tmp[n] = 0;
+		if(strstr(tmp, "> ") != NULL)break;
+	}
+	n = write(pipe_to_child[1], "1\n", 2);
+	if(n < 0){perror("[ERR] Failed sent argument 1 into the target program: "); return -1;}
+	printf(GREEN "[+] Send '1' into the program target sucessfully\n" RESET);
+```
+
+cách hoạt động của nó: khởi tạo một mảng `tmp[1024]` để lưu tạm các chuỗi đọc được từ tiến trình con thông qua ống truyền `pipe_to_parent[0]`, gắn ký tự kết thúc vào cuối mảng để đảm bảo ngắt chuỗi - tránh lỗi rò rỉ tiềm ẩn, sau đó sử dụng hàm `strstr()` để tìm kiếm ký tự `"> "`, nếu phát hiện nó tồn tại và khớp với mẫu tương ứng thì sẽ thoát vòng lặp và ghi tham số `1` vào trong tùy chọn.
+
 ### 5.4 Cung cấp padding và lấy địa chỉ leak
 ### 5.5 Tính toán địa chỉ và gia công tải trọng khai thác
 ### 5.6 Gửi payload và khởi tạo bidirectional I/O relay giao tiếp với chương trình mục tiêu
