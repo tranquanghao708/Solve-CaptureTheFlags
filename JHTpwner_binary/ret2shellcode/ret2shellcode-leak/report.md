@@ -462,7 +462,47 @@ cách hoạt động của nó: khởi tạo một mảng `tmp[1024]` để lưu
 
 ### 5.4 Cung cấp padding và lấy địa chỉ leak
 
-Nối tiếp mục trước, khi cung cấp tham số vào bảng tùy chọn - chương trình sẽ chuyển hướng vào hàm `get_name()` có lỗi rò rỉ, nhờ đó mà mở nên cơ hội cung cấp padding và lấy được địa chỉ trên ngăn xếp. Tuy nhiên, tôi cần phải xác định cần phải lấy địa chỉ nào phù hợp nhất cho công đoạn khai thác, bằng cách phân tích và xác định các vùng nhớ ấy trên ngăn xếp thông qua trình gỡ lỗi.
+Nối tiếp mục trước, khi cung cấp tham số vào bảng tùy chọn - chương trình sẽ chuyển hướng vào hàm `get_name()` có lỗi rò rỉ, nhờ đó mà mở nên cơ hội cung cấp padding và lấy được địa chỉ trên ngăn xếp. Tuy nhiên, tôi cần xác định phải lấy địa chỉ nào phù hợp nhất cho công đoạn khai thác, bằng cách phân tích và xác định các vùng nhớ trên ngăn xếp thông qua trình gỡ lỗi và tính toán, đối chiếu với độ lớn của bộ đệm trong hàm `get_name()`:
+
+<a id="hinh-431-send6"></a>
+
+<p align="center">
+	<kbd>
+	<img src="image/image6.png">
+	</kbd>
+</p>
+<p align="center">
+	<b>Hình 5.4a: cung cấp tải trọng gây rò rỉ lần 1.</b>
+</p>
+
+tôi đã cung cấp một tải trọng `1234567\n`, nó sẽ làm rò rỉ dữ liệu `\a` mà điều này lại thuộc quyền sở hữu của `0x7fffffffe3d8`. Tiếp theo để kiểm chứng, tôi sẽ cung cấp thêm một tải trọng có 16 byte chẳng hạn như `1234567890123456\n`:
+
+<a id="hinh-431-send7"></a>
+
+<p align="center">
+	<kbd>
+	<img src="image/image10.png">
+	</kbd>
+</p>
+<p align="center">
+	<b>Hình 5.4b: cung cấp tải trọng gây rò rỉ lần 2.</b>
+</p>
+
+kết quả cho thấy, khi thêm gấp đôi tải trọng so với ban đầu, vùng nhớ có địa chỉ cao hơn 16 byte lại là vùng bị rò rỉ, vì thế suy ra sơ đồ:
+
+```
+
+|----------------|
+| 0x7fffffffe3d0 |  \
+|----------------|   } Hai vùng này bị ghi đè bởi padding 16byte
+| 0x7fffffffe3d8 |  /
+|----------------|
+| 0x7fffffffe3e0 | <-- Do hai địa chỉ vùng nhớ đã bị ghi đè. Tại
+|----------------|     đây, dữ liệu trong vùng nhớ này sẽ bị rò rỉ.
+
+```
+
+do đó, tôi kết luận rằng nếu cung cấp 8 byte đệm thì vùng nhớ có địa chỉ cao hơn khoảng 8 byte sẽ bị rò rỉ dữ liệu `0x7fffffffe3d0 + 8 = 0x7fffffffe3d8 (vùng rò rỉ)`, tương tự với 16 byte. Nhưng điều đó 
 
 ### 5.5 Tính toán địa chỉ và gia công tải trọng khai thác
 ### 5.6 Gửi payload và khởi tạo bidirectional I/O relay giao tiếp với chương trình mục tiêu
