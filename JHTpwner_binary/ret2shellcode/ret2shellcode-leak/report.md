@@ -65,6 +65,7 @@ categories: ["Pwnable", "Reverse engineering"]
 | ASLR | Address Space Layout Randomization | ngẫu nhiên hóa bố cục không gian địa chỉ |
 | PIE | Position-Independent Executable | Tệp thực thi độc lập vị trí |
 | FD | File Descriptor | Bộ mô tả tệp |
+| SIGSEGV |
 
 </div>
 
@@ -492,17 +493,19 @@ kết quả cho thấy, khi thêm gấp đôi tải trọng so với ban đầu,
 
 ```
 
-|----------------|
+┌────────────────┐
 | 0x7fffffffe3d0 |  \
-|----------------|   } Hai vùng này bị ghi đè bởi padding 16byte
+├────────────────┤   } Hai vùng này bị ghi đè bởi padding 16byte
 | 0x7fffffffe3d8 |  /
-|----------------|
+├────────────────┤
 | 0x7fffffffe3e0 | <-- Do hai địa chỉ vùng nhớ đã bị ghi đè. Tại
-|----------------|     đây, dữ liệu trong vùng nhớ này sẽ bị rò rỉ.
+└────────────────┘     đây, dữ liệu trong vùng nhớ này sẽ bị rò rỉ.
 
 ```
 
-do đó, tôi kết luận rằng nếu cung cấp 8 byte đệm thì vùng nhớ có địa chỉ cao hơn khoảng 8 byte sẽ bị rò rỉ dữ liệu `0x7fffffffe3d0 + 8 = 0x7fffffffe3d8 (vùng rò rỉ)`, tương tự với 16 byte. Nhưng điều đó 
+do đó, tôi kết luận rằng nếu cung cấp 8 byte đệm thì vùng nhớ có địa chỉ cao hơn khoảng 8 byte sẽ bị rò rỉ dữ liệu `0x7fffffffe3d0 + 8 = 0x7fffffffe3d8 (vùng rò rỉ)`, tương tự với 16 byte. Nhưng có một vấn đề, các địa chỉ của vùng nhớ trong ngăn xếp thuộc những địa chỉ không xác định nên xác suất rủi ro cao hơn, vì chúng được ngẫu nhiên hóa bởi cơ chế làm rối địa chỉ cũng như độ lệch (offset) giữa các địa chỉ trên ngăn xếp không cố định giữa các môi trường chạy khác nhau (chẳng hạn: biến môi trường, trình gỡ lỗi so với chạy thực tế, căn chỉnh ngăn xếp, ký tự kết thúc chuỗi), thậm chí có thể sai lệch byte thấp dẫn đến lỗi chương trình (SIGSEGV).
+
+Do vấn đề ấy, tôi có một giả thuyết rằng trên ngăn xếp luôn lưu sẵn các con trỏ trỏ tới chính nó - điển hình nhất là Saved RBP (con trỏ khung ngăn xếp của hàm cha được push lên ngăn xếp khi gọi hàm con). Khi lấy được địa chỉ tại Saved RBP, tôi sẽ có được một địa chỉ ngăn xếp thực tế tại thời điểm chương trình đang chạy, từ đó tính ngược ra địa chỉ của bộ đệm hoặc địa chỉ trả về thông qua khoảng cách tương đối.
 
 ### 5.5 Tính toán địa chỉ và gia công tải trọng khai thác
 ### 5.6 Gửi payload và khởi tạo bidirectional I/O relay giao tiếp với chương trình mục tiêu
