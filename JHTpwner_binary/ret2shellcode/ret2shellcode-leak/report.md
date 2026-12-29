@@ -462,7 +462,7 @@ kết quả trên cho thấy, khi chương trình mục tiêu được thực th
 	printf(GREEN "[+] Send '1' into the program target sucessfully\n" RESET);
 ```
 
-cách hoạt động của nó: khởi tạo một mảng `tmp[1024]` để lưu tạm các chuỗi đọc được từ tiến trình con thông qua ống truyền `pipe_to_parent[0]`, gắn ký tự kết thúc vào cuối mảng để đảm bảo ngắt chuỗi - tránh lỗi rò rỉ tiềm ẩn, sau đó sử dụng hàm `strstr()` để tìm kiếm ký tự `"> "`, nếu phát hiện nó tồn tại và khớp với mẫu tương ứng thì sẽ thoát vòng lặp và ghi tham số `1` vào trong tùy chọn, sử dụng newline `\n` để xuống dòng tương ứng vơi nút enter. Vì thế, phần này đã hoàn tất việc tự động thêm tham số để chuyển hướng sang hàm có lỗi rò rỉ, nhưng hướng đi tiếp theo là việc tính toán, xác định địa chỉ mà tôi cần sử dụng trên ngăn xếp và lưu chúng vào bộ đệm, kỹ thuật này sẽ được trình bày tại mục `5.4`.
+**cơ chế hoạt động:** khởi tạo một mảng `tmp[1024]` để lưu tạm các chuỗi đọc được từ tiến trình con thông qua ống truyền `pipe_to_parent[0]`, gắn ký tự kết thúc vào cuối mảng để đảm bảo ngắt chuỗi - tránh lỗi rò rỉ tiềm ẩn, sau đó sử dụng hàm `strstr()` để tìm kiếm ký tự `"> "`, nếu phát hiện nó tồn tại và khớp với mẫu tương ứng thì sẽ thoát vòng lặp và ghi tham số `1` vào trong tùy chọn, sử dụng newline `\n` để xuống dòng tương ứng vơi nút enter. Vì thế, phần này đã hoàn tất việc tự động thêm tham số để chuyển hướng sang hàm có lỗi rò rỉ, nhưng hướng đi tiếp theo là việc tính toán, xác định địa chỉ mà tôi cần sử dụng trên ngăn xếp và lưu chúng vào bộ đệm, kỹ thuật này sẽ được trình bày tại mục `5.4`.
 
 ### 5.4 Cung cấp padding và lấy địa chỉ leak
 
@@ -566,7 +566,18 @@ Khi đã có đủ dữ liệu cần thiết, bước tiếp theo tôi cần l�
 	if(n != 6){fprintf(stderr, "\n[ERR] Ko doc du 6 byte\n"); return -1;}
 ```
 
-Cơ chế hoạt động:
+**Cơ chế hoạt động:** tạo padding có độ dài `0x50` byte với `memset()` và một biến đếm `len` với hàm đếm `strlen()` để có dữ liệu số ký tự mà tiến trình con trả về sau khi cung cấp tải trọng, nó có tác dụng tăng sức chứa của vùng nhớ đệm `buf` tương ứng phù hợp cho thuật toán dọn dẹp các chuỗi không cần thiết. Hai thành phần này liên kết với nhau, đầu tiên nó sẽ cung cấp tải trọng vào để đúng khoảng cách `0x50` đến saved RBP, song biến `len` sẽ được cung cấp chuỗi tương ứng đầu ra phản hồi của tiến tình con với chuỗi nhập vào thông qua ống, như thế dữ liệu được minh họa như sơ đồ:
+
+```
+> 1
+What's your name?
+> AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+Hello AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAp���
+```
+
+vai trò của biến `len` là chứa kết quả của chuỗi `"What's your name?\n>\nHello \n"`, nghĩa là chuỗi phản hồi từ tiến trình con truyền sang ống. Nó chỉ đảm nhiệm cho những ký tự có độ khác nhau (entropy) cần dọn dẹp. Liên hệ đến cơ chế dọn dẹp, chúng là một vòng lặp với điều kiện `total < offset`, trong đó có hàm đọc `read()` để khai thác hết dữ liệu trả về từ tiến trình con truyền sang ống `pipe_to_parent[0]` và lưu vào trong vùng nhớ đệm `buf`. Độ lớn của `buf` cần phải khai báo đúng và chính xác số lượng của mảng, nếu không sẽ trở thành nguyên nhân đủ để cho cả một chuỗi khai thác thất bại do đọc vượt mức cần thiết tại chuỗi trả về.
+
+Khi quá trình dọn dẹp (lưu hết chuỗi trả về không cần thiết vào mảng `buf`) hoàn tất, trong ống chỉ còn 6 byte và đó chính là các dữ liệu đã bị rò rỉ tại vùng nhớ saved RBP trên ngăn xếp, lúc này mới có thể đọc và lưu dữ liệu này. Với cơ chế thực hiện đọc, chúng khai báo một vùng nhớ đệm có 8 byte `byte_leak[8] = {0}` và mặc định chúng chứa `0`, song hàm đọc `read()` sẽ thực hiện khai thác 6 byte rò rỉ từ tiến trình con thông qua ống `pipe_to_parent[0]` vào vùng đệm ấy, nếu giá trị khác `6` thì in lỗi. Do đó, nếu quá trình này hoàn tất, sẽ đủ yêu cầu cho việc tính toán địa chỉ thật để vượt qua cơ chế làm rối địa chỉ.
 
 ### 5.5 Tính toán địa chỉ và gia công tải trọng khai thác
 ### 5.6 Gửi payload và khởi tạo bidirectional I/O relay giao tiếp với chương trình mục tiêu
