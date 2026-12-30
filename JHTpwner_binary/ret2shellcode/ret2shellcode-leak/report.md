@@ -595,10 +595,12 @@ address_leaked - address = offset
 
 **Trong đó:**
 - `address_leaked`: địa chỉ đã rò rỉ, trường hợp này là kết quả 6 byte sau khi cung cấp tải trọng vào hàm `get_name()` có lỗi vượt biên vùng nhớ đệm.
-- `address`: địa chỉ khi debug, trường hợp này thuộc về ngăn xếp. Vì khi địa chỉ bị rò rỉ, chương trình khai thác có hành vi và tái chế lại theo little endian nhắm đến ngăn xếp, hơn nữa vùng nhớ đệm và tải trọng được tính toán cung cấp vào đều có mục tiêu trên đó. Nên phải lấy địa chỉ đúng với môi trường tương ứng với dữ liệu bị rò rỉ.
+- `address`: địa chỉ khi gỡ lỗi, trường hợp này thuộc về ngăn xếp. Vì khi địa chỉ bị rò rỉ, chương trình khai thác có hành vi và tái chế lại theo little endian nhắm đến ngăn xếp, hơn nữa vùng nhớ đệm và tải trọng được tính toán cung cấp vào đều có mục tiêu trên đó. Nên phải lấy địa chỉ đúng với môi trường tương ứng với dữ liệu bị rò rỉ.
 - `offset`: đây là khoảng cách tĩnh.
 
-vì thế, tôi đã nội suy nên phương trình tính được khoảng cách, bước tiếp theo cần xác định địa chỉ `address` trong ngăn xếp cho việc tính toán.
+vì thế, tôi đã nội suy nên phương trình tính được khoảng cách, bước tiếp theo cần xác định địa chỉ `address` trong ngăn xếp cho việc tính toán. Tuy nhiên, có một vấn đề rất khó khăn, chương trình khai thác vẫn chưa được hoàn thiện, song với khát vọng của mục tiêu lại yêu cầu biết khoảng cách tĩnh, mà điều này lại cần đến một chương trình đã hoàn tất quá trình gửi tải trọng chứa shellcode vào trong hàm `get_wish()` hoặc tôi sẽ không thể biết được nó nằm ở đâu trong ngăn xếp.
+
+Để khắc phục vấn đề này, tôi đặt ra một giả thuyết liên quan đến kỹ thuật tính toán gián tiếp để suy ra khoảng cách tĩnh, cách thức thực hiện rằng thu thập dữ liệu rò rỉ sau khi cung cấp tải trọng vào hàm `get_name()` và địa chỉ của vùng đệm tại hàm `get_wish()`, tính toán khoảng cách từ dữ liệu rò rỉ ấy tới vùng đệm và dựa vào các lý thuyết tại các mục ([3.3](#33-cấu-trúc-chuỗi-của-ret2shellcode-trong-trường-hợp-này),[3.4](#34-ngăn-xếp-như-thế-nào-khi-cấu-trúc-ấy-được-thực-thi),[5.1](#51-phân-tích-và-gia-công-mô-hình-ngan-xep)) để suy nên khoảng cách thật mà tôi cần tìm.
 
 ### 5.6 Gửi payload và khởi tạo bidirectional I/O relay giao tiếp với chương trình mục tiêu
 ### 5.7 Lắp ráp thành mã khai thác hoàn chỉnh
