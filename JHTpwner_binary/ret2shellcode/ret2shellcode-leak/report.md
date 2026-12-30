@@ -580,6 +580,26 @@ vai trò của biến `len` là chứa kết quả của chuỗi `"What's your n
 Khi quá trình dọn dẹp (lưu hết chuỗi trả về không cần thiết vào mảng `buf`) hoàn tất, trong ống chỉ còn 6 byte và đó chính là các dữ liệu đã bị rò rỉ tại vùng nhớ saved RBP trên ngăn xếp, lúc này mới có thể đọc và lưu dữ liệu này. Với cơ chế thực hiện đọc, chúng khai báo một vùng nhớ đệm có 8 byte `byte_leak[8] = {0}` và mặc định chúng chứa `0`, song hàm đọc `read()` sẽ thực hiện khai thác 6 byte rò rỉ từ tiến trình con thông qua ống `pipe_to_parent[0]` vào vùng đệm ấy, nếu giá trị khác `6` thì in lỗi. Do đó, nếu quá trình này hoàn tất, sẽ đủ yêu cầu cho việc tính toán địa chỉ thật để vượt qua cơ chế làm rối địa chỉ.
 
 ### 5.5 Tính toán địa chỉ và gia công tải trọng khai thác
+
+Để tính toán được địa chỉ gốc sau khi bị làm rối, tôi cần phải biết khoảng cách tĩnh bên trong ngăn xếp, để biết được điều đó tôi dựa vào phương trình:
+
+```
+address_leaked - offset = address
+```
+
+với lý thuyết tìm x, cũng như `offset` đứng sau dấu trừ, nên có thể biến đổi chúng thành:
+
+```
+address_leaked - address = offset
+```
+
+**Trong đó:**
+- `address_leaked`: địa chỉ đã rò rỉ, trường hợp này là kết quả 6 byte sau khi cung cấp tải trọng vào hàm `get_name()` có lỗi vượt biên vùng nhớ đệm.
+- `address`: địa chỉ khi debug, trường hợp này thuộc về ngăn xếp. Vì khi địa chỉ bị rò rỉ, chương trình khai thác có hành vi và tái chế lại theo little endian nhắm đến ngăn xếp, hơn nữa vùng nhớ đệm và tải trọng được tính toán cung cấp vào đều có mục tiêu trên đó. Nên phải lấy địa chỉ đúng với môi trường tương ứng với dữ liệu bị rò rỉ.
+- `offset`: đây là khoảng cách tĩnh.
+
+vì thế, tôi đã nội suy nên phương trình tính được khoảng cách, bước tiếp theo cần xác định địa chỉ `address` trong ngăn xếp cho việc tính toán.
+
 ### 5.6 Gửi payload và khởi tạo bidirectional I/O relay giao tiếp với chương trình mục tiêu
 ### 5.7 Lắp ráp thành mã khai thác hoàn chỉnh
 ## 6.Thực nghiệm và kiểm chứng
