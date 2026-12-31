@@ -756,6 +756,37 @@ int main(void){
 }
 ```
 
+sau khi biên dịch và chạy đoạn mã, tôi sử dụng mã định danh tiến trình (PID) để gỡ lỗi chương trình thực tại
+
+<table>
+<tr>
+<td>
+<a id="hinh-55-1"></a>
+
+<p align="center">
+	<kbd>
+	<img src="image/image12.png">
+	</kbd>
+</p>
+<p align="center">
+	<b>Hình 5.5a: mã định danh tiến trình sau khi chạy mã.</b>
+</p>
+</td>
+<td>
+<a id="hinh-55-2"></a>
+
+<p align="center">
+	<kbd>
+	<img src="image/image13.png">
+	</kbd>
+</p>
+<p align="center">
+	<b>Hình 5.5b: gỡ lỗi chương trình mục tiêu với mã định danh.</b>
+</p>
+</td>
+</tr>
+</table>
+
 ### 5.6 Gửi payload và khởi tạo bidirectional I/O relay giao tiếp với chương trình mục tiêu
 ### 5.7 Lắp ráp thành mã khai thác hoàn chỉnh
 ## 6.Thực nghiệm và kiểm chứng
