@@ -787,6 +787,39 @@ sau khi biên dịch và chạy đoạn mã, tôi sử dụng mã định danh t
 </tr>
 </table>
 
+tiếp theo, tôi thực hiện cấu hình trình gỡ lỗi có khả năng theo dõi và dừng ngay khoảng khắc khi hàm `execl()` được thực thi với lệnh:
+
+```
+> set follow-exec-mode new
+> catch exec
+```
+
+đây là hai lệnh quan trọng, vì chúng giúp chương trình gỡ lỗi có thể dừng khi tiến trình con đã được chuyển sang hình ảnh mới, nếu không nó sẽ thực thi đến hết chương trình mục tiêu. Sau khi cấu hình, tôi dùng `c` để tiếp tục đến khi thấy trình gỡ lỗi đã được chuyển sang chương trình mới.
+
+<a id="hinh-55-3"></a>
+
+<p align="center">
+	<kbd>
+	<img src="image/image14.png">
+	</kbd>
+</p>
+<p align="center">
+	<b>Hình 5.5c: khoảnh khắc tình gỡ lỗi chuyển sang chương trình mới.</b>
+</p>
+
+lúc này, tôi có thể: trích xuất hợp ngữ (`disas get_wish`), đặt điểm dừng (`break`) ngay tại hàm `read()`. Sau quá trình đó, tôi tiếp tục với lệnh `c`.
+
+<a id="hinh-55-4"></a>
+
+<p align="center">
+	<kbd>
+	<img src="image/image15.png">
+	</kbd>
+</p>
+<p align="center">
+	<b>Hình 5.5d: trình gỡ lỗi dừng tại read().</b>
+</p>
+
 ### 5.6 Gửi payload và khởi tạo bidirectional I/O relay giao tiếp với chương trình mục tiêu
 ### 5.7 Lắp ráp thành mã khai thác hoàn chỉnh
 ## 6.Thực nghiệm và kiểm chứng
