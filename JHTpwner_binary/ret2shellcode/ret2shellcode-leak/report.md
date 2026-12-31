@@ -727,7 +727,7 @@ int main(void){
 	//little endian lại thành một địa chỉ hoàn chỉnh của ngăn xếp.
 	uint64_t stack_leak[8];
 	memcpy(&stack_leak, byte_leak, 6);
-	//*stack_leak -= 0x220; // target = leak - 0x220
+
 	printf("[+] Parent stack variable: %p\n",(void *)&stack_leak);
 	printf("[+] Stack leaked = 0x");
 	/*Bài học: in địa chỉ đúng hay không tùy thuộc vào cách làm việc khi trích xuất mảng*/
