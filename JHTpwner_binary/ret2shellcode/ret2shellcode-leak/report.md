@@ -820,6 +820,34 @@ lúc này, tôi có thể: trích xuất hợp ngữ (`disas get_wish`), đặt 
 	<b>Hình 5.5d: trình gỡ lỗi dừng tại read().</b>
 </p>
 
+Kết quả trên cho thấy, địa chỉ vùng đệm đã được hiển thị là `0x7ffdcdb0ed00`, cùng với đó mã của tôi cũng đã hiển thị dữ liệu rò rỉ:
+
+<a id="hinh-55-5"></a>
+
+<p align="center">
+	<kbd>
+	<img src="image/image16.png">
+	</kbd>
+</p>
+<p align="center">
+	<b>Hình 5.5e: chương trình đã bị rò rỉ dữ liệu.</b>
+</p>
+
+do đó, để tính được khoảng cách tĩnh, tôi thu thập 6 byte đầu của dữ liệu rò rỉ là `0x7ffdcdb0ef20` trừ với địa chỉ vùng đệm, vì kiến trúc x86_64 phổ biến ánh xạ không gian địa chỉ ảo 48-bit, còn 16 bit cao (2 byte trên cùng) là bản sao dấu của bit 47. Với stack ở user-space trên Linux, 2 byte đó luôn là 0x0000 (còn kernel-space thường là 0xffff). Từ đó suy ra:
+
+<a id="hinh-55-6"></a>
+
+<p align="center">
+	<kbd>
+	<img src="image/image17.png">
+	</kbd>
+</p>
+<p align="center">
+	<b>Hình 5.5f: tính khoảng cách tĩnh.</b>
+</p>
+
+kết quả là `0x220`, đây chính là khoảng cách mà tôi cần tìm.
+
 ### 5.6 Gửi payload và khởi tạo bidirectional I/O relay giao tiếp với chương trình mục tiêu
 ### 5.7 Lắp ráp thành mã khai thác hoàn chỉnh
 ## 6.Thực nghiệm và kiểm chứng
