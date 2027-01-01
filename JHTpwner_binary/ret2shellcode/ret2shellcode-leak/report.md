@@ -1157,9 +1157,9 @@ Tôi sẽ thực hiện kiểm thử bằng cách khởi chạy mã khai thác, 
 	<b>Hình 6.3a: chạy mã khai thác đã được nhận tín hiệu stop.</b>
 </p>
 
-kết quả sau khi thêm cơ chế gửi tín hiệu, mã đã được dừng và hiển thị mã định danh tiến trình. Tiếp đến, tôi sử dụng trình gỡ lỗi để làm việc với mã định danh ấy, theo dõi luồng thực thi đến `execl()`:
+kết quả sau khi thêm cơ chế gửi tín hiệu, nó được dừng và hiển thị mã định danh tiến trình. Tiếp đến, tôi sử dụng trình gỡ lỗi để làm việc với mã định danh ấy, theo dõi luồng thực thi đến `execl()`:
 
-<a id="hinh-63-1"></a>
+<a id="hinh-63-2"></a>
 
 <p align="center">
 	<kbd>
@@ -1169,6 +1169,66 @@ kết quả sau khi thêm cơ chế gửi tín hiệu, mã đã được dừng 
 <p align="center">
 	<b>Hình 6.3b: khoảnh khắc chuyển sang chương trình mục tiêu.</b>
 </p>
+
+đầu tiên, tôi cần đặt điểm dừng ngay tại hàm `read()` trong `get_wish()` và thực thi qua nó, để kiểm tra shellcode có được đưa vào đúng vùng đệm thỏa mãn khoảng cách tĩnh `0x220` byte không:
+
+<a id="hinh-63-3"></a>
+
+<p align="center">
+	<kbd>
+	<img src="image/image20.png">
+	</kbd>
+</p>
+<p align="center">
+	<b>Hình 6.3c: thực thi qua hàm read() trong get_wish().</b>
+</p>
+
+kết quả cho thấy, có chuỗi ký tự `0x732f6e69622fbb48` đã xuất hiện đầu vùng đệm, tôi sẽ dùng lệnh `x/10i` để diễn giải nó sang hợp ngữ cho mục đích kiểm chứng đó có phải shellcode mà tôi đã gia công trong mã khai thác:
+
+<a id="hinh-63-3"></a>
+
+<p align="center">
+	<kbd>
+	<img src="image/image22.png">
+	</kbd>
+</p>
+<p align="center">
+	<b>Hình 6.3d: kiểm chứng chuỗi ký tự với x/10i.</b>
+</p>
+
+điều đó cho thấy nó đúng là đoạn shellcode mà tôi gia công. Song với đó, mã khai thác của tôi cũng hiển thị một số thông tin khi hàm `read()` được thực thi:
+
+<a id="hinh-63-4"></a>
+
+<p align="center">
+	<kbd>
+	<img src="image/image21.png">
+	</kbd>
+</p>
+<p align="center">
+	<b>Hình 6.3e: thông tin tại mã khai thác.</b>
+</p>
+
+điều đầu tiên, tôi nhận thấy nó đã padding 520 byte và kích thước của shellcode là 30 byte bao gồm cả dữ liệu rò rỉ, lấy 6 byte đầu của chuỗi ấy tôi được `0x7fff57ed2d60`. Để kiểm chứng khoảng cách tĩnh, tôi sẽ dùng hiệu giữa chuỗi rò rỉ và địa chỉ bộ đệm:
+
+<a id="hinh-63-5"></a>
+
+<p align="center">
+	<kbd>
+	<img src="image/image23.png">
+	</kbd>
+</p>
+<p align="center">
+	<b>Hình 6.3f: hiệu giữa chuỗi rò rỉ và địa chỉ bộ đệm.</b>
+</p>
+
+kết quả là 0. Tôi sẽ giải thích nó như sau, liên hệ với mã khai thác trước đó, tôi có lấy hiệu của `stack_leak` và `0x220` cụ thể tại đoạn:
+
+```c
+*stack_leak -= 0x220;
+```
+
+do lúc đầu địa chỉ rò rỉ nằm cao hơn so với khu vực vùng đệm, tôi trừ đi để trỏ đến đầu của vùng đệm. Vì thế, khi chương trình in ra giá trị rò rỉ, lấy dữ liệu sau khi trừ, hiệu đi tiếp địa chỉ của vùng đệm như trên ra kết quả 0, cũng như chứng minh được rằng dữ liệu bị rò rỉ tương đương với địa chỉ vùng đệm mà shellcode được chêm vào. Nếu dữ liệu rò rỉ trùng vơi địa chỉ chứa shellcode, mà padding đến địa chỉ trả về trên khung ngăn xếp lại là dữ liệu ấy thì đó chính là bằng chứng khoảng cách tĩnh đã được xem là chính xác.
 
 ### 6.4 Đối chiếu với giả thuyết ban đầu
 ### 6.5 Sai lệch, giới hạn và khả năng tái lập
