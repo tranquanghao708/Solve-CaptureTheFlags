@@ -36,11 +36,11 @@ categories: ["Pwnable", "Reverse engineering"]
   - [5.6 Gửi payload và khởi tạo bidirectional I/O relay giao tiếp với chương trình mục tiêu](#56-gửi-payload-và-khởi-tạo-bidirectional-io-relay-giao-tiếp-với-chương-trình-mục-tiêu)
   - [5.7 Lắp ráp thành mã khai thác hoàn chỉnh](#57-lắp-ráp-thành-mã-khai-thác-hoàn-chỉnh)
 - [6.Thực nghiệm và kiểm chứng](#6thực-nghiệm-và-kiểm-chứng)
-  - 6.1 Mục tiêu kiểm chứng
-  - 6.2 Điều kiện và tiêu chí đánh giá
-  - 6.3 Kết quả quan sát
-  - 6.4 Đối chiếu với giả thuyết ban đầu
-  - 6.5 Sai lệch, giới hạn và khả năng tái lập
+  - [6.1 Mục tiêu kiểm chứng](#61-mục-tiêu-kiểm-chứng)
+  - [6.2 Điều kiện và tiêu chí đánh giá](#62-điều-kiện-và-tiêu-chí-đánh-giá)
+  - [6.3 Kết quả quan sát](#63-kết-quả-quan-sát)
+  - [6.4 Đối chiếu với giả thuyết ban đầu](#64-đối-chiếu-với-giả-thuyết-ban-đầu)
+  - [6.5 Sai lệch, giới hạn và khả năng tái lập](#65-sai-lệch-giới-hạn-và-khả-năng-tái-lập)
 - [7.Tổng kết và kiến nghị](#7tổng-kết-và-kiến-nghị)
   - 7.1 Kết quả đạt được
   - 7.2 Nguyên nhân và tác động của lỗ hổng
@@ -58,7 +58,6 @@ categories: ["Pwnable", "Reverse engineering"]
 |:-|:-|:-|
 | Ret2shellcode | Return to shellcode | quay lại shellcode |
 | GDB | GNU Debugger | Trình gỡ lỗi GNU |
-| API | Application Programming Interface | Giao diện lập trình ứng dụng |
 | OOB | Out of bound | ngoài giới hạn |
 | ASCII | American Standard Code for Information Interchange | Chuẩn mã trao đổi thông tin Hoa Kỳ |
 | I/O | Input/Output | Nhập/Xuất |
@@ -77,10 +76,10 @@ categories: ["Pwnable", "Reverse engineering"]
 - [Hình 4.2a: khám phá sơ qua với decompiler Ghidra](#hinh-4-2-khamphasoquavoidecompilerghidra)
 - [Hình 4.2b: khám phá hàm `get_name()`](#hinh-4-2-khamphahamgetname)
 - [Hình 4.2c: khám phá hàm `get_wish()`](#hinh-4-2-khamphahamgetwish)
-- [Hình 4.3.1a: breakpoint API `read()` của hàm `get_name()`](#hinh-431-break1)
+- [Hình 4.3.1a: breakpoint system call `read()` của hàm `get_name()`](#hinh-431-break1)
 - [Hình 4.3.1b: gửi chuỗi và theo dõi sự kiện rò rỉ](#hinh-431-send1)
 - [Hình 4.3.1c: đọc sâu với lệnh `x/s` để phát hiện thông tin rò rỉ](#hinh-431-send2)
-- [Hình 4.3.2a: breakpoint và chạy đến API `read()` trong hàm `get_wish()`](#hinh-431-send3)
+- [Hình 4.3.2a: breakpoint và chạy đến system call `read()` trong hàm `get_wish()`](#hinh-431-send3)
 - [Hình 4.3.2b: truyền vào 544 byte ngẫu nhiên từ pwn cyclic](#hinh-431-send4)
 - [Hình 5.3: khám phá đầu ra sau khi chương trình mục tiêu thực thi](#hinh-431-send5)
 - [Hình 5.4a: cung cấp tải trọng gây rò rỉ lần 1](#hinh-431-send6)
@@ -209,7 +208,7 @@ như thế, khi cấu trúc được thực thi, chương trình sẽ gọi vào
 	</kbd>
 </p>
 <p align="center">
-	<b>Hình 4.1a: kiểm tra cơ chế bảo mật trong chương trình thông qua Checksec.</b>
+	<b>Hình 4.1: kiểm tra cơ chế bảo mật trong chương trình thông qua Checksec.</b>
 </p>
 
 kết quả cho thấy:
@@ -274,14 +273,14 @@ read(0,local_58,0x50); // 0x50 dịch ra cơ số 10 là 80.
 printf("Hello %sI have a messange from santa:\n", local_58); //lỗi tại đây.
 ```
 
-Hàm `read()` không tự động thêm ký tự kết thúc chuỗi khi đọc xong, khi vắng mặt nó - ký tự `%s` sẽ đọc vượt ranh giới của mảng và in dữ liệu trên ngăn xếp đến khi thấy một ký tự kết thúc hợp lệ, nhờ vấn đề ấy, mới có thể nội suy ra địa chỉ cho từng lần chạy. Tiếp theo, đến hàm `get_wish()` lại có thêm một lỗi tràn bộ đệm, cụ thể bên trong được cấp phát một vùng nhớ có giới hạn `512` byte, tuy nhiên khi dùng tính năng đọc thông qua API `read()` lại cho phép cung cấp lên đến `0x220` tương đương `544` byte, khi không có cơ chế như canary/shadow stack - chuỗi nhập vào sẽ ghi đè các vùng nhớ trên ngăn xếp thông qua lỗi, nhờ đó mà có thể chiếm quyền điều khiển chương trình để truy cập các địa chỉ mong muốn.
+Hàm `read()` không tự động thêm ký tự kết thúc chuỗi khi đọc xong, khi vắng mặt nó - ký tự `%s` sẽ đọc vượt ranh giới của mảng và in dữ liệu trên ngăn xếp đến khi thấy một ký tự kết thúc hợp lệ, nhờ vấn đề ấy, mới có thể nội suy ra địa chỉ cho từng lần chạy. Tiếp theo, đến hàm `get_wish()` lại có thêm một lỗi tràn bộ đệm, cụ thể bên trong được cấp phát một vùng nhớ có giới hạn `512` byte, tuy nhiên khi dùng tính năng đọc thông qua system call `read()` lại cho phép cung cấp lên đến `0x220` tương đương `544` byte, khi không có cơ chế như canary/shadow stack - chuỗi nhập vào sẽ ghi đè các vùng nhớ trên ngăn xếp thông qua lỗi, nhờ đó mà có thể chiếm quyền điều khiển chương trình để truy cập các địa chỉ mong muốn.
 
 Do đó tôi đã phát hiện hai lỗ hổng riêng lẻ tại mỗi hàm trong chương trình. Ngoài ra, kết hợp với các cơ chế bảo mật bị tắt nên sẽ tạo điều kiện tấn công tốt và dễ dàng hơn lại là một lỗ hổng lớn liền kề. Vậy nên, tổng quan sơ qua thì đây khả năng là một chương trình yêu cầu người dùng nhập vào tham số để tùy chọn/tên-tuổi bình thường và đầy rủi ro, nhưng để đảm bảo có cái nhìn sâu sắc hơn, tôi sẽ phân tích động hai lỗi này thông qua trình gỡ lỗi tại mục `4.3`.
 
 ### 4.3 Phân tích động trên trình gỡ lỗi
 #### 4.3.1 Kiểm thử lỗi rò rỉ bộ nhớ
 
-Phần này, tôi sẽ phân tích hàm `get_name()` về lỗi truy cập ngoài giới hạn cho mục đích xem cách nó leak địa chỉ ra như thế nào. Đầu tiên, tôi breakpoint tại instruction call API `read()` của nó, khi bảng chọn tham số hiện ra - hãy chọn `1`:
+Phần này, tôi sẽ phân tích hàm `get_name()` về lỗi truy cập ngoài giới hạn cho mục đích xem cách nó leak địa chỉ ra như thế nào. Đầu tiên, tôi breakpoint tại instruction call system call `read()` của nó, khi bảng chọn tham số hiện ra - hãy chọn `1`:
 
 <a id="hinh-431-break1"></a>
 
@@ -291,7 +290,7 @@ Phần này, tôi sẽ phân tích hàm `get_name()` về lỗi truy cập ngoà
 	</kbd>
 </p>
 <p align="center">
-	<b>Hình 4.3.1a: breakpoint API read() của hàm get_name().</b>
+	<b>Hình 4.3.1a: breakpoint system call read() của hàm get_name().</b>
 </p>
 
 kết quả trên cho thấy, trình gỡ lỗi đang dừng tại điểm breakpoint, có thể xem thêm backtrace dưới cùng để biết thêm về đường đi của chương trình (hiện tại nó đang ở hàm `get_name()`). Tiếp theo, tôi tiến hành `ni` cho nó được thực thi và thực hiện gửi một chuỗi vào để theo dõi sự kiện rò rỉ bộ nhớ, cụ thể sẽ gửi `1234567\n` (`\n` là xuống dòng sau khi enter, thường sẽ được gửi kèm):
@@ -343,7 +342,7 @@ Do đó, việc phát hiện các byte được leak như `\a` thông qua `x/s` 
 
 #### 4.3.2 Kiểm thử lỗi tràn bộ đệm
 
-Phần này sẽ phân tích lỗi tràn bộ đệm trong hàm `get_wish()`, đầu tiên sẽ breakpoint API `read()` và chạy đến đó, khi bảng chọn tham số hiện ra - hãy chọn `2`:
+Phần này sẽ phân tích lỗi tràn bộ đệm trong hàm `get_wish()`, đầu tiên sẽ breakpoint system call `read()` và chạy đến đó, khi bảng chọn tham số hiện ra - hãy chọn `2`:
 
 <a id="hinh-431-send3"></a>
 
@@ -353,7 +352,7 @@ Phần này sẽ phân tích lỗi tràn bộ đệm trong hàm `get_wish()`, đ
 	</kbd>
 </p>
 <p align="center">
-	<b>Hình 4.3.2a: breakpoint và chạy đến API read() trong hàm get_wish().</b>
+	<b>Hình 4.3.2a: breakpoint và chạy đến system call read() trong hàm get_wish().</b>
 </p>
 
 kết quả cho thấy, trình gỡ lỗi đang dừng tại `read()` và nhìn kỹ nó cho phép đọc đến `0x220` tương ứng `544` byte mà vùng nhớ đệm tại hàm này chỉ `512` byte. Tôi sẽ tiếp tục thực thi hàm và dùng `pwn cyclic` để truyền vào `544` byte vào xem chuyện gì xảy ra:
@@ -396,7 +395,7 @@ như thế, tôi đã hoàn tất xây dựng mô hình. Kế tiếp, cần ph�
 
 Nối tiếp mục trước, sau khi vẽ nên sơ đồ ngăn xếp và tìm được hướng đi. Tôi sẽ triển khai nó thành một phần cơ chế trong chương trình khai thác, mở đầu là cơ chế khởi tạo tiến trình con và giao tiếp hai chiều, bởi vì khi thực hiện khai thác một chương trình, đặc biệt để lấy quyền truy cập lệnh, cần có hai đầu giao tiếp (gửi đi yêu cầu và nhận lại kết quả), nếu không thì chỉ có thể thực thi được đoạn shellcode nhưng không thể điều khiển lẫn tăng tối đa cơ hội kiểm soát khi đã khai thác thành công, nên việc khởi tạo cơ chế này ngay khi mở đầu là điều vô cùng quan trọng và cần thiết.
 
-Để thực hiện được nó, tôi sẽ khởi tạo trước tiến trình để chạy chương trình mục tiêu, thành lập đường ống bởi API `pipe()` cho giao tiếp hai chiều:
+Để thực hiện được nó, tôi sẽ khởi tạo trước tiến trình để chạy chương trình mục tiêu, thành lập đường ống bởi system call `pipe()` cho giao tiếp hai chiều:
 
 ```c
 	int pipe_to_child[2]; //khởi tạo hai ống pipe.
@@ -893,7 +892,7 @@ kết quả là `0x220`, đây chính là khoảng cách mà tôi cần tìm. Kh
 	printf(GREEN "[+] Sent argument 2 into the target program sucessfully\n" RESET);
 ```
 
-tôi đã thêm cơ chế tính toán hiệu của dữ liệu bị rò rỉ và khoảng cách tĩnh để vượt qua cơ chế làm rối địa chỉ cho mỗi lần chạy. Về 520 byte, nghĩa là kích thước vùng đệm lúc đầu của hàm `get_wish()` là 512 byte, để có số ký tự đệm đến địa chỉ trả về thông thường nằm tại `RBP+8` trên khung ngăn xếp (stack layout), cần phải lấy tổng của kích thước đệm và vị trí của địa chỉ trả về suy ra `512 + 8 = 520`. Như thế, phần gia công đã hoàn tất, tôi có thể gửi tải trọng khai thác và điều khiển thông qua giao tiếp hai chiều giữa tiến trình con và cha, điều này sẽ được trình bày tại mục `5.6`.
+tôi đã thêm cơ chế tính toán hiệu của dữ liệu bị rò rỉ và khoảng cách tĩnh để vượt qua cơ chế làm rối địa chỉ cho mỗi lần chạy. Về 520 byte, nghĩa là kích thước vùng đệm lúc đầu của hàm `get_wish()` là 512 byte, để có số ký tự đệm đến địa chỉ trả về thông thường nằm tại `RBP+8` trên khung ngăn xếp, cần phải lấy tổng của kích thước đệm và vị trí của địa chỉ trả về suy ra `512 + 8 = 520`. Như thế, phần gia công đã hoàn tất, tôi có thể gửi tải trọng khai thác và điều khiển thông qua giao tiếp hai chiều giữa tiến trình con và cha, điều này sẽ được trình bày tại mục `5.6`.
 
 ### 5.6 Gửi payload và khởi tạo bidirectional I/O relay giao tiếp với chương trình mục tiêu
 
@@ -1114,7 +1113,65 @@ int main(void){
 }
 ```
 
+Do đó, phần gia công đã hoàn tất. Bước tiếp theo, tôi cần thực nghiệm và kiểm chứng nó có đạt yêu cầu/kỳ vọng hay không, điều này sẽ được trình bày tại chương 6.
+
 ## 6.Thực nghiệm và kiểm chứng
+### 6.1 Mục tiêu kiểm chứng
+
+Sau khi hoàn thành đoạn mã khai thác, tôi cần kiểm chứng những yêu cầu sau:
+- Nó có hoạt động có đúng theo kỳ vọng của tôi không?
+  + Khoảng cách tĩnh được tính toán có chính xác không?
+  + Địa chỉ trả về tại khung ngăn xếp có bị ghi đè bởi địa chỉ trỏ đến shellcode?
+  + Shellcode có hoạt động ổn định khi bắt đầu khởi chạy?
+  + Nó có đúng như giả thuyết tại mục [3.2](#32-vì-sao-bài-này-lại-cần-đến-việc-leak-địa-chỉ-của-ngăn-xếp) trình bày không?
+  + Giao tiếp hai chiều có hoạt động ổn định không?
+
+### 6.2 Điều kiện và tiêu chí đánh giá
+
+Điều kiện cố định để có một kết quả tương đương và chính xác bao gồm:
++ chương trình nhị phân phải đảm bảo đúng tính xác minh bằng sha256sum.
++ Hệ điều hành - kiến trúc.
++ Cấu hình biên dịch và các cơ chế bảo vệ.
++ Cách khởi chạy chương trình.
++ Phương pháp thu thập dữ liệu và công cụ quan sát.
+
+Tiêu chí đánh giá để kết luận sự thành công của đối tượng bao gồm:
++ Khoảng cách tĩnh vừa đủ để padding đúng vùng địa chỉ trả về trên khung ngăn xếp.
++ Địa chỉ trả về chứa địa chỉ trỏ đến shellcode.
++ Shellcode phải chạy ổn định các lệnh hợp ngữ được gia công ban đầu.
++ Giao tiếp hai chiều phải gửi lệnh và nhận lại kết quả từ chương trình mục tiêu.
++ Phải vào được `/bin/sh` mới có thể xác minh công đoạn khai thác hoàn tất.
+
+### 6.3 Kết quả quan sát
+
+Tôi sẽ thực hiện kiểm thử bằng cách khởi chạy mã khai thác, thêm cơ chế gửi tín hiệu SIGSTOP khi thực hiện việc này:
+
+<a id="hinh-63-1"></a>
+
+<p align="center">
+	<kbd>
+	<img src="image/image18.png">
+	</kbd>
+</p>
+<p align="center">
+	<b>Hình 6.3a: chạy mã khai thác đã được nhận tín hiệu stop.</b>
+</p>
+
+kết quả sau khi thêm cơ chế gửi tín hiệu, mã đã được dừng và hiển thị mã định danh tiến trình. Tiếp đến, tôi sử dụng trình gỡ lỗi để làm việc với mã định danh ấy, theo dõi luồng thực thi đến `execl()`:
+
+<a id="hinh-63-1"></a>
+
+<p align="center">
+	<kbd>
+	<img src="image/image19.png">
+	</kbd>
+</p>
+<p align="center">
+	<b>Hình 6.3b: khoảnh khắc chuyển sang chương trình mục tiêu.</b>
+</p>
+
+### 6.4 Đối chiếu với giả thuyết ban đầu
+### 6.5 Sai lệch, giới hạn và khả năng tái lập
 ## 7.Tổng kết và kiến nghị
 ## 8.Tài liệu tham khảo
 
