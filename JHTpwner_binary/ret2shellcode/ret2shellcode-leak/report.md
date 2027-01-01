@@ -1228,7 +1228,52 @@ kết quả là 0. Tôi sẽ giải thích nó như sau, liên hệ với mã kh
 *stack_leak -= 0x220;
 ```
 
-do lúc đầu địa chỉ rò rỉ nằm cao hơn so với khu vực vùng đệm, tôi trừ đi để trỏ đến đầu của vùng đệm. Vì thế, khi chương trình in ra giá trị rò rỉ, lấy dữ liệu sau khi trừ, hiệu đi tiếp địa chỉ của vùng đệm như trên ra kết quả 0, cũng như chứng minh được rằng dữ liệu bị rò rỉ tương đương với địa chỉ vùng đệm mà shellcode được chêm vào. Nếu dữ liệu rò rỉ trùng vơi địa chỉ chứa shellcode, mà padding đến địa chỉ trả về trên khung ngăn xếp lại là dữ liệu ấy thì đó chính là bằng chứng khoảng cách tĩnh đã được xem là chính xác.
+do lúc đầu dữ liệu rò rỉ tại saved RBP nằm cao hơn so với khu vực vùng đệm, tôi trừ đi để trỏ đến đầu của vùng đệm. Vì thế, khi chương trình in ra giá trị rò rỉ, lấy dữ liệu sau khi trừ, hiệu đi tiếp địa chỉ của vùng đệm như trên ra kết quả 0, cũng như chứng minh được rằng dữ liệu bị rò rỉ tương đương với địa chỉ vùng đệm mà shellcode được chêm vào. Nếu dữ liệu rò rỉ trùng vơi địa chỉ chứa shellcode, mà padding đến địa chỉ trả về trên khung ngăn xếp lại là dữ liệu ấy thì đó chính là bằng chứng khoảng cách tĩnh đã được xem là chính xác.
+
+Tiếp theo, để kiểm chứng địa chỉ trả về có bị ghi đè không, tôi dùng lệnh `ni` để chạy đến instruction `ret`, sau đó kiểm tra giá trị của RSP:
+
+<a id="hinh-63-6"></a>
+
+<p align="center">
+	<kbd>
+	<img src="image/image24.png">
+	</kbd>
+</p>
+<p align="center">
+	<b>Hình 6.3fa: kiểm chứng địa chỉ trả về.</b>
+</p>
+
+như thế, địa chỉ trả về sẽ được ghi đè nếu `ret` được thực thi và tôi cũng có hai bằng chứng:
++ Giá trị RSP là `0x7fff57ed2f68` mà địa chỉ ấy lại trỏ bắc cầu qua vùng shellcode có trung gian là `0x7fff57ed2d60`.
++ Màn hình hiển thị của Pwndbg in dấu mũi tên các instruction thực thi kế tiếp, là các lệnh hợp ngữ thực thi `/bin/sh`.
+
+Bây giờ, tôi sẽ kiểm chứng shellcode có hoạt động đúng như kỳ vọng không bằng cách thực thi hết chương trình với lệnh `c`:
+
+<a id="hinh-63-7"></a>
+
+<p align="center">
+	<kbd>
+	<img src="image/image25.png">
+	</kbd>
+</p>
+<p align="center">
+	<b>Hình 6.3fb: kiểm chứng shellcode.</b>
+</p>
+
+kết quả cho thấy, một chương trình mới tên là `/bin/sh` được hiện ra và thực thi, chứng minh shellcode đã hoạt động đúng. Cuối cùng, tôi sẽ kiểm chứng cơ chế giao tiếp hai chiều bằng cách khởi chạy chính thức mã khai thác (bỏ cơ chế gửi tín hiệu):
+
+<a id="hinh-63-8"></a>
+
+<p align="center">
+	<kbd>
+	<img src="image/image26.png">
+	</kbd>
+</p>
+<p align="center">
+	<b>Hình 6.3fc: kiểm chứng cơ chế giao tiếp hai chiều.</b>
+</p>
+
+như thế, đoạn mã khai thác đã hoạt động ổn định và đúng như kỳ vọng của tôi. Dựa vào đó, tôi sẽ đối chiếu với giả thuyết ban đầu tại mục `6.4`.
 
 ### 6.4 Đối chiếu với giả thuyết ban đầu
 ### 6.5 Sai lệch, giới hạn và khả năng tái lập
