@@ -84,6 +84,22 @@ categories: ["Pwnable", "Reverse engineering"]
 - [Hình 5.3: khám phá đầu ra sau khi chương trình mục tiêu thực thi](#hinh-431-send5)
 - [Hình 5.4a: cung cấp tải trọng gây rò rỉ lần 1](#hinh-431-send6)
 - [Hình 5.4b: cung cấp tải trọng gây rò rỉ lần 2](#hinh-431-send7)
+- [Hình 5.4c: phân tích ngăn xếp và tính toán số lượng cho tải trọng](#hinh-431-send8)
+- [Hình 5.5a: mã định danh tiến trình sau khi chạy mã](#hinh-55-1)
+- [Hình 5.5b: gỡ lỗi chương trình mục tiêu với mã định danh](#hinh-55-2)
+- [Hình 5.5c: khoảnh khắc tình gỡ lỗi chuyển sang chương trình mới](#hinh-55-3)
+- [Hình 5.5d: trình gỡ lỗi dừng tại `read()`](#hinh-55-4)
+- [Hình 5.5e: chương trình đã bị rò rỉ dữ liệu](#hinh-55-5)
+- [Hình 5.5f: tính khoảng cách tĩnh](#hinh-55-6)
+- [Hình 6.3a: chạy mã khai thác đã được nhận tín hiệu stop](#hinh-63-1)
+- [Hình 6.3b: khoảnh khắc chuyển sang chương trình mục tiêu](#hinh-63-2)
+- [Hình 6.3c: thực thi qua hàm `read()` trong `get_wish()`](#hinh-63-3)
+- [Hình 6.3d: kiểm chứng chuỗi ký tự với x/10i](#hinh-63-4c)
+- [Hình 6.3e: thông tin tại mã khai thác](#hinh-63-4)
+- [Hình 6.3f: hiệu giữa chuỗi rò rỉ và địa chỉ bộ đệm](#hinh-63-5)
+- [Hình 6.3fa: kiểm chứng địa chỉ trả về](#hinh-63-6)
+- [Hình 6.3fb: kiểm chứng shellcode](#hinh-63-7)
+- [Hình 6.3fc: kiểm chứng cơ chế giao tiếp hai chiều](#hinh-63-8)
 
 ---
 
@@ -1185,7 +1201,7 @@ kết quả sau khi thêm cơ chế gửi tín hiệu, nó được dừng và h
 
 kết quả cho thấy, có chuỗi ký tự `0x732f6e69622fbb48` đã xuất hiện đầu vùng đệm, tôi sẽ dùng lệnh `x/10i` để diễn giải nó sang hợp ngữ cho mục đích kiểm chứng đó có phải shellcode mà tôi đã gia công trong mã khai thác:
 
-<a id="hinh-63-3"></a>
+<a id="hinh-63-4c"></a>
 
 <p align="center">
 	<kbd>
