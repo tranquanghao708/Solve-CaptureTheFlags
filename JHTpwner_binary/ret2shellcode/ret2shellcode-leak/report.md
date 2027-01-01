@@ -1,6 +1,6 @@
 ---
 Author: Trần Quang Hào
-date:
+date: 1/1/2027
 categories: ["Pwnable", "Reverse engineering"]
 ---
 
