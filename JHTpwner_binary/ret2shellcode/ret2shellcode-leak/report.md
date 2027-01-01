@@ -42,11 +42,11 @@ categories: ["Pwnable", "Reverse engineering"]
   - [6.4 Đối chiếu với giả thuyết ban đầu](#64-đối-chiếu-với-giả-thuyết-ban-đầu)
   - [6.5 Sai lệch, giới hạn và khả năng tái lập](#65-sai-lệch-giới-hạn-và-khả-năng-tái-lập)
 - [7.Tổng kết và kiến nghị](#7tổng-kết-và-kiến-nghị)
-  - 7.1 Kết quả đạt được
-  - 7.2 Nguyên nhân và tác động của lỗ hổng
-  - 7.3 Biện pháp khắc phục và phòng ngừa
-  - 7.4 Hạn chế của nghiên cứu
-  - 7.5 Hướng nghiên cứu tiếp theo
+  - [7.1 Kết quả đạt được](#71-kết-quả-đạt-được)
+  - [7.2 Nguyên nhân và tác động của lỗ hổng](#72-nguyên-nhân-và-tác-động-của-lỗ-hổng)
+  - [7.3 Biện pháp khắc phục và phòng ngừa](#73-biện-pháp-khắc-phục-và-phòng-ngừa)
+  - [7.4 Hạn chế của nghiên cứu](#74-hạn-chế-của-nghiên-cứu)
+  - [7.5 Hướng nghiên cứu tiếp theo](#75-hướng-nghiên-cứu-tiếp-theo)
 - [8.Tài liệu tham khảo](#8tài-liệu-tham-khảo)
 
 ---
@@ -1276,8 +1276,108 @@ kết quả cho thấy, một chương trình mới tên là `/bin/sh` được 
 như thế, đoạn mã khai thác đã hoạt động ổn định và đúng như kỳ vọng của tôi. Dựa vào đó, tôi sẽ đối chiếu với giả thuyết ban đầu tại mục `6.4`.
 
 ### 6.4 Đối chiếu với giả thuyết ban đầu
+
+Dựa vào kết quả kiểm chứng, nó phù hợp khi đối chiếu với giả thuyết ban đầu tại mục [3.2](#32-vì-sao-bài-này-lại-cần-đến-việc-leak-địa-chỉ-của-ngăn-xếp), [5.3](#53-cơ-chế-tự-động-điền-tham-số). Vì nếu không có công đoạn tính toán nên địa chỉ thật, tôi sẽ rất khó khai thác vì địa chỉ sẽ bị làm rối mỗi lần chạy - không thể cố định để trỏ đến shellcode, và việc lựa chọn saved RBP khi được vận dụng làm nơi rò rỉ dữ liệu trên ngăn xếp, ít rủi ro hơn vì nó ít khi bị ảnh hưởng từ các môi trường bên ngoài lẫn chương trình nên tỷ lệ rò rỉ dữ liệu có ích sẽ cao hơn. Do đó, tôi lập bảng đối chiếu như sau:
+
+| Giả thuyết ban đầu | Kết quả kiểm chứng | Đánh giá |
+|-|-|-|
+| Do cơ chế làm rối địa chỉ nên cần phải có dữ liệu rò rỉ | Hiệu của dữ liệu rò rỉ và địa chỉ vùng chứa shellcode ra kết quả 0 | Phù hợp |
+| Saved RBP là vùng rò rỉ ổn định hơn | Hai lần chạy mã khai thác đều thành công | Có thể phù hợp nhưng không thể kết luận tuyệt đối chúng ổn định cho tất cả lần chạy sau này |
+
 ### 6.5 Sai lệch, giới hạn và khả năng tái lập
+
+Tôi đã hoàn tất đoạn mã khai thác và chúng cho ra kết quả đúng như kỳ vọng. Tuy nhiên, không thể kết luận tuyệt đối hóa tính ổn định của nó nếu chúng được thực hiện với môi trường khác. Các giới hạn có thể liệt kê bao gồm:
++ Chỉ thử nghiệm trên một binary cụ thể.
++ Chỉ kiểm tra trên một cấu hình hệ thống.
++ Số lần chạy còn ít.
++ Chưa kiểm chứng trên những phiên bản compiler hoặc môi trường khác.
+
+Cùng với đó tôi cũng liệt kê thêm sai lệch như:
+
++ `read()` không đảm bảo trả về đủ số byte được yêu cầu.
++ Dữ liệu trong buffer có thể chưa được khởi tạo.
++ Việc phân tích byte sai thứ tự có thể tạo ra địa chỉ sai.
++ Kết quả có thể bị ảnh hưởng bởi cách chương trình được khởi chạy.
+
+Về khả năng tái lập, cần phải đảm bảo đúng môi trường bắt buộc như linux kiến trúc x86-64, sha256sum và thực hiện đúng các bước thực hiện được nghiên cứu trong bài báo.
+
 ## 7.Tổng kết và kiến nghị
+### 7.1 Kết quả đạt được
+
+Những kết quả đạt được trong nghiên cứu, bao gồm:
++ Tính được khoảng cách tĩnh giữa dữ liệu rò rỉ và địa chỉ vùng đệm chứa shellcode.
++ Gia công thành công đoạn mã khai thác.
++ Có kết quả khai thác thành công.
++ Đã phân tích được cơ chế hoạt động của mục tiêu.
++ Đã tìm và phân tích được hai lỗi bảo mật trong chương trình mục tiêu.
++ Đã xác định được những giới hạn của phương pháp thực nghiệm.
+
+### 7.2 Nguyên nhân và tác động của lỗ hổng
+
+Nguyên nhân cho sự xuất hiện của lỗi bảo mật là do hàm `get_name()` không cung cấp ký tự ngắt chuỗi, chúng sử dụng system call `read()` nhưng hàm đó không tự động thêm ký tự ngắt chuỗi đúng cách - tạo cơ hội cho `%s` đọc vượt mảng sang các dữ liệu khác trên ngăn xếp, song với hàm `get_wish()` cho phép ghi vào số ký tự nhiều hơn kích thước của bộ đệm, gây nên lỗi tràn bộ đệm. Ngoài ra, chương trình còn không có cơ chế bảo mật như canary/shadow stack để ngăn chặn kịp thời việc ghi đè các vùng ngăn xếp lân cận, khiến cuộc tấn công trở nên dễ dàng và nguy hiểm hơn.
+
+Do đó, hai lỗ hổng kết hợp lại sẽ gây tác động đến bảo mật nghiêm trọng, nó vượt qua cơ chế làm rối địa chỉ, gây tràn bộ đệm để trỏ đến shellcode và có thể chiếm một phần quan trọng trong hệ thống - tạo cơ hội cho kẻ tấn công đánh cắp thông tin, dữ liệu nếu thuộc hạ tầng doanh nghiệp thì điều này trở nên tồi tệ hơn.
+
+### 7.3 Biện pháp khắc phục và phòng ngừa
+
+Để ngăn ngừa lỗ hổng, cần phải thêm vào ký tự ngắt chuỗi hợp lệ chẳng hạn như `arr[n] = '\0';` tránh việc ký tự `%s` đọc vượt sang các dữ liệu ngoài mảng, chú ý rõ giá trị đọc vào của `read()` và kích thước thực tế của bộ đệm, an toàn hơn hết nên sử dụng `fgets()` cho việc đọc chuỗi đầu vào. Khi biên dịch đoạn mã, cần mặc địch và tăng cường các cơ chế bảo mật nhị phân quan trọng như (stack canaries, PIE, NX) để tránh các cuộc tấn công không mong muốn.
+
+Dựa vào đó, tôi sẽ khắc phục lại hai hàm `get_name()` và `get_wish()` như sau:
+
+```c
+//get_name()
+
+
+void get_name(void){
+  int n = 80;
+  char local_58 [n];
+  
+  puts("What\'s your name?");
+  printf("> ");
+  read(0,local_58,n);
+  local_58[n] = '\0'; //Thêm null-byte kết thúc chuỗi.
+
+  printf("Hello %sI have a message from santa:\n",local_58);
+  puts("----------------------------------------------------------");
+  puts(
+      "| Due to your good behavior, I will give you a wish.     |\n| You can wish for anything you want and I will give you |\n| that as a gift for being a good boy!                   |"
+      );
+  puts("----------------------------------------------------------");
+  return;
+}
+
+//get_wish()
+
+void get_wish(void){
+  undefined1 local_208 [512];
+  
+  puts("What do you want for christmas?");
+  printf("> ");
+  read(0,local_208,512); // Đọc đúng kích thước vùng đệm.
+  local_208[512] = '\0'; // Thêm null-byte.
+  return;
+}
+
+```
+
+Như thế, đoạn mã đã trở nên an toàn với một chút sữa đổi trên.
+
+### 7.4 Hạn chế của nghiên cứu
+
+Bài báo này chỉ nêu rõ hướng nghiên cứu bài ret2shellcode, những đặc điểm mà nó chưa giải quyết được bao gồm:
++ Chỉ phân tích một binary.
++ Chưa thử nghiệm trên nhiều môi trường khác.
++ Chưa thử nghiệm khi giao tiếp qua mạng.
+
+### 7.5 Hướng nghiên cứu tiếp theo
+
+Dựa vào các dữ liệu nghiên cứu hiện tại, chúng cũng có thể mở rộng sang các hướng nghiên cứu tiếp theo như:
++ Nghiên cứu và cải tiến đoạn mã khai thác có tính năng giao tiếp qua mạng.
++ Thử nghiệm trên nhiều hệ thống có cùng hệ điều hành khác.
++ Nghiên cứu quy trình tấn công ROPchain mạnh hơn khi có địa chỉ trỏ đến vùng shellcode.
+
 ## 8.Tài liệu tham khảo
+
+Jonathan Hữu trí - Pwner : https://www.youtube.com/watch?v=xzkqhLv1kCE
 
 [^bel]: BEL (Bell) là ký tự điều khiển ASCII có giá trị `0x07`, thông thường biểu diễn `\a` trong bộ nhớ. Tính năng điển hình là khi được in ra terminal hoặc console hỗ trợ, nó yêu cầu phát ra tiếng bíp/chuông ngắn hoặc nháy cảnh báo (tùy trình giả lập terminal, cấu hình âm thanh hoặc OS có bật bell hay không).
