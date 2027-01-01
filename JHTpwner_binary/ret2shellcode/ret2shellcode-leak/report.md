@@ -65,7 +65,7 @@ categories: ["Pwnable", "Reverse engineering"]
 | ASLR | Address Space Layout Randomization | ngẫu nhiên hóa bố cục không gian địa chỉ |
 | PIE | Position-Independent Executable | Tệp thực thi độc lập vị trí |
 | FD | File Descriptor | Bộ mô tả tệp |
-| SIGSEGV |
+| SIGSEGV | Signal Segmentation Violation | Truy cập địa chỉ không hợp lệ |
 
 </div>
 
@@ -271,9 +271,10 @@ sau khi truy cập vào hai hàm lệnh, với `get_name()` tôi phát hiện c�
 char local_58 [80];
 //... code
 read(0,local_58,0x50); // 0x50 dịch ra cơ số 10 là 80.
+printf("Hello %sI have a messange from santa:\n", local_58); //lỗi tại đây.
 ```
 
-khai báo `local_58[80]` tính từ (`0..79`) nhưng chương trình đọc vào `80` byte tính từ (`0..80`) nên vượt ranh giới của mảng, khi `read()` không ghi byte kết thúc chuỗi, ranh giới in bị đẩy vượt mảng - tạo kênh rò rỉ địa chỉ ngăn xếp. Nhờ kênh rò rỉ này, độ lệch tới shellcode mới có thể được nội suy cho từng lần chạy. Tiếp theo, đến hàm `get_wish()` lại có thêm một lỗi tràn bộ đệm, cụ thể bên trong được cấp phát một vùng nhớ có giới hạn `512` byte, tuy nhiên khi dùng tính năng đọc thông qua API `read()` lại cho phép cung cấp lên đến `0x220` tương đương `544` byte, khi không có cơ chế như canary/shadow stack - chuỗi nhập vào sẽ ghi đè các vùng nhớ trên ngăn xếp thông qua lỗi, nhờ đó mà có thể chiếm quyền điều khiển chương trình để truy cập các địa chỉ mong muốn.
+Hàm `read()` không tự động thêm ký tự kết thúc chuỗi khi đọc xong, khi vắng mặt nó - ký tự `%s` sẽ đọc vượt ranh giới của mảng và in dữ liệu trên ngăn xếp đến khi thấy một ký tự kết thúc hợp lệ, nhờ vấn đề ấy, mới có thể nội suy ra địa chỉ cho từng lần chạy. Tiếp theo, đến hàm `get_wish()` lại có thêm một lỗi tràn bộ đệm, cụ thể bên trong được cấp phát một vùng nhớ có giới hạn `512` byte, tuy nhiên khi dùng tính năng đọc thông qua API `read()` lại cho phép cung cấp lên đến `0x220` tương đương `544` byte, khi không có cơ chế như canary/shadow stack - chuỗi nhập vào sẽ ghi đè các vùng nhớ trên ngăn xếp thông qua lỗi, nhờ đó mà có thể chiếm quyền điều khiển chương trình để truy cập các địa chỉ mong muốn.
 
 Do đó tôi đã phát hiện hai lỗ hổng riêng lẻ tại mỗi hàm trong chương trình. Ngoài ra, kết hợp với các cơ chế bảo mật bị tắt nên sẽ tạo điều kiện tấn công tốt và dễ dàng hơn lại là một lỗ hổng lớn liền kề. Vậy nên, tổng quan sơ qua thì đây khả năng là một chương trình yêu cầu người dùng nhập vào tham số để tùy chọn/tên-tuổi bình thường và đầy rủi ro, nhưng để đảm bảo có cái nhìn sâu sắc hơn, tôi sẽ phân tích động hai lỗi này thông qua trình gỡ lỗi tại mục `4.3`.
 
@@ -833,7 +834,7 @@ Kết quả trên cho thấy, địa chỉ vùng đệm đã được hiển th�
 	<b>Hình 5.5e: chương trình đã bị rò rỉ dữ liệu.</b>
 </p>
 
-do đó, để tính được khoảng cách tĩnh, tôi thu thập 6 byte đầu của dữ liệu rò rỉ là `0x7ffdcdb0ef20` trừ với địa chỉ vùng đệm, vì kiến trúc x86_64 phổ biến ánh xạ không gian địa chỉ ảo 48-bit, còn 16 bit cao (2 byte trên cùng) là bản sao dấu của bit 47. Với stack ở user-space trên Linux, 2 byte đó luôn là 0x0000 (còn kernel-space thường là 0xffff). Từ đó suy ra:
+do đó, để tính được khoảng cách tĩnh, tôi thu thập 6 byte đầu của dữ liệu rò rỉ là `0x7ffdcdb0ef20` trừ với địa chỉ vùng đệm, vì kiến trúc x86_64 phổ biến ánh xạ không gian địa chỉ ảo 48-bit, còn 16 bit cao (2 byte trên cùng) là bản sao dấu của bit 47. Với stack ở user-space trên Linux, 2 byte đó luôn là `0x0000` (còn kernel-space thường là `0xffff`). Từ đó suy ra:
 
 <a id="hinh-55-6"></a>
 
@@ -846,7 +847,7 @@ do đó, để tính được khoảng cách tĩnh, tôi thu thập 6 byte đầ
 	<b>Hình 5.5f: tính khoảng cách tĩnh.</b>
 </p>
 
-kết quả là `0x220`, đây chính là khoảng cách mà tôi cần tìm.
+kết quả là `0x220`, đây chính là khoảng cách mà tôi cần tìm. Khi đã có nó, tôi có thể gia công tải trọng khai thác và điều khiển thông qua giao tiếp hai chiều giữa tiến trình con và cha, điều này sẽ được trình bày tại mục `5.6`.
 
 ### 5.6 Gửi payload và khởi tạo bidirectional I/O relay giao tiếp với chương trình mục tiêu
 ### 5.7 Lắp ráp thành mã khai thác hoàn chỉnh
