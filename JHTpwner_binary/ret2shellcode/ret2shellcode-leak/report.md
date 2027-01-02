@@ -56,9 +56,9 @@ categories: ["Pwnable", "Reverse engineering"]
 
 | Thuật ngữ/viết tắt | tên đầy đủ (tiếng anh) | dịch sang tiếng việt |
 |:-|:-|:-|
-| Ret2shellcode | Return to shellcode | quay lại shellcode |
+| Ret2shellcode | Return to shellcode | chuyển luồng thực thi đến shellcode |
 | GDB | GNU Debugger | Trình gỡ lỗi GNU |
-| OOB | Out of bound | ngoài giới hạn |
+| OOB | Out of bounds | ngoài giới hạn |
 | ASCII | American Standard Code for Information Interchange | Chuẩn mã trao đổi thông tin Hoa Kỳ |
 | I/O | Input/Output | Nhập/Xuất |
 | ASLR | Address Space Layout Randomization | ngẫu nhiên hóa bố cục không gian địa chỉ |
@@ -76,10 +76,10 @@ categories: ["Pwnable", "Reverse engineering"]
 - [Hình 4.2a: khám phá sơ qua với decompiler Ghidra](#hinh-4-2-khamphasoquavoidecompilerghidra)
 - [Hình 4.2b: khám phá hàm `get_name()`](#hinh-4-2-khamphahamgetname)
 - [Hình 4.2c: khám phá hàm `get_wish()`](#hinh-4-2-khamphahamgetwish)
-- [Hình 4.3.1a: breakpoint system call `read()` của hàm `get_name()`](#hinh-431-break1)
+- [Hình 4.3.1a: tạo điểm dừng tại system call `read()` của hàm `get_name()`](#hinh-431-break1)
 - [Hình 4.3.1b: gửi chuỗi và theo dõi sự kiện rò rỉ](#hinh-431-send1)
 - [Hình 4.3.1c: đọc sâu với lệnh `x/s` để phát hiện thông tin rò rỉ](#hinh-431-send2)
-- [Hình 4.3.2a: breakpoint và chạy đến system call `read()` trong hàm `get_wish()`](#hinh-431-send3)
+- [Hình 4.3.2a: tạo điểm dừng và chạy đến system call `read()` trong hàm `get_wish()`](#hinh-431-send3)
 - [Hình 4.3.2b: truyền vào 544 byte ngẫu nhiên từ pwn cyclic](#hinh-431-send4)
 - [Hình 5.3: khám phá đầu ra sau khi chương trình mục tiêu thực thi](#hinh-431-send5)
 - [Hình 5.4a: cung cấp tải trọng gây rò rỉ lần 1](#hinh-431-send6)
@@ -296,7 +296,7 @@ Do đó tôi đã phát hiện hai lỗ hổng riêng lẻ tại mỗi hàm tron
 ### 4.3 Phân tích động trên trình gỡ lỗi
 #### 4.3.1 Kiểm thử lỗi rò rỉ bộ nhớ
 
-Phần này, tôi sẽ phân tích hàm `get_name()` về lỗi truy cập ngoài giới hạn cho mục đích xem cách nó leak địa chỉ ra như thế nào. Đầu tiên, tôi breakpoint tại instruction call system call `read()` của nó, khi bảng chọn tham số hiện ra - hãy chọn `1`:
+Phần này, tôi sẽ phân tích hàm `get_name()` về lỗi truy cập ngoài giới hạn cho mục đích xem cách nó leak địa chỉ ra như thế nào. Đầu tiên, tôi tạo điểm dừng tại instruction system call `read()` của nó, khi bảng chọn tham số hiện ra - hãy chọn `1`:
 
 <a id="hinh-431-break1"></a>
 
@@ -306,10 +306,10 @@ Phần này, tôi sẽ phân tích hàm `get_name()` về lỗi truy cập ngoà
 	</kbd>
 </p>
 <p align="center">
-	<b>Hình 4.3.1a: breakpoint system call read() của hàm get_name().</b>
+	<b>Hình 4.3.1a: tạo điểm dừng tại system call read() của hàm get_name().</b>
 </p>
 
-kết quả trên cho thấy, trình gỡ lỗi đang dừng tại điểm breakpoint, có thể xem thêm backtrace dưới cùng để biết thêm về đường đi của chương trình (hiện tại nó đang ở hàm `get_name()`). Tiếp theo, tôi tiến hành `ni` cho nó được thực thi và thực hiện gửi một chuỗi vào để theo dõi sự kiện rò rỉ bộ nhớ, cụ thể sẽ gửi `1234567\n` (`\n` là xuống dòng sau khi enter, thường sẽ được gửi kèm):
+kết quả trên cho thấy, trình gỡ lỗi đang dừng tại điểm dừng, có thể xem thêm backtrace dưới cùng để biết thêm về đường đi của chương trình (hiện tại nó đang ở hàm `get_name()`). Tiếp theo, tôi tiến hành `ni` cho nó được thực thi và thực hiện gửi một chuỗi vào để theo dõi sự kiện rò rỉ bộ nhớ, cụ thể sẽ gửi `1234567\n` (`\n` là xuống dòng sau khi enter, thường sẽ được gửi kèm):
 
 <a id="hinh-431-send1"></a>
 
@@ -350,15 +350,15 @@ thoáng qua chỉ là một chuỗi ASCII đọc từ little endian bình thư�
 	<b>Hình 4.3.1c: đọc sâu với lệnh x/s để phát hiện thông tin rò rỉ.</b>
 </p>
 
-kết quả cho thấy, có một ký tự `\a`[^bel] sau chuỗi được nhập vào, nó thuộc về vùng ngăn xếp có địa chỉ cao hơn một bậc, gọi là dữ liệu đã leak được từ lỗi truy cập ngoài giới hạn. Do đó, lại có một câu hỏi `"vì sao sau khi nhập vào, thanh ghi trong trường hợp này được cung cấp địa chỉ trỏ đến chuỗi ASCII ấy, nhưng khi trình gỡ lỗi hiện ra lại như thể không leak được gì?"`, câu trả lời được liệt kê rõ ràng như sau:
+kết quả cho thấy, có một ký tự `\a`[^bel] sau chuỗi được nhập vào, nó thuộc về vùng ngăn xếp có địa chỉ cao hơn một bậc, gọi là dữ liệu đã rò rỉ được từ lỗi truy cập ngoài giới hạn. Do đó, lại có một câu hỏi `"vì sao sau khi nhập vào, thanh ghi trong trường hợp này được cung cấp địa chỉ trỏ đến chuỗi ASCII ấy, nhưng khi trình gỡ lỗi hiện ra lại như thể không leak được gì?"`, câu trả lời được liệt kê rõ ràng như sau:
 - **Thứ nhất:** tám byte đầu tiên được hiển thị trong phần thanh ghi không bao gồm byte tiếp theo. Thế nên `\a` vắng mặt ở tính năng chú thích thanh ghi trong trình gỡ lỗi không có nghĩa là byte tương ứng không nằm trong bộ nhớ.
-- **Thứ hai:** `x/s` diễn giải dữ liệu tại địa chỉ được cung cấp như một chuỗi C kết thúc bằng byte null. Nghĩa là nó sẽ dịch cho đến khi đến null-byte thì dừng.
+- **Thứ hai:** `x/s` diễn giải dữ liệu tại địa chỉ được cung cấp như một chuỗi C kết thúc bằng byte null. Nghĩa là nó sẽ dịch cho đến khi gặp null-byte thì dừng.
 
-Do đó, việc phát hiện các byte được leak như `\a` thông qua `x/s` không bị hạn chế bởi quy tắc diễn giải, vì thế đọc được kỹ hơn là điều khá dễ hiểu. Vậy nên, phần này đã được làm rõ, hàm có lỗi truy cập ngoài giới hạn và làm rò rỉ được các giá trị tùy thuộc vào độ dài của payload cung cấp vào và có thể được tính toán để leak các giá trị mong muốn trong phạm vi giới hạn của vùng nhớ đệm bên trong nó. Tiếp theo tôi sẽ phân tích thêm lỗi tràn bộ đệm trong hàm `get_wish()` để xem hiện tượng có thể xảy ra tại tiểu mục `4.3.2`.
+Do đó, việc phát hiện các byte bị rò rỉ như `\a` thông qua `x/s` không bị hạn chế bởi quy tắc diễn giải, vì thế đọc được kỹ hơn là điều khá dễ hiểu. Vậy nên, phần này đã được làm rõ, hàm có lỗi truy cập ngoài giới hạn và làm rò rỉ được các giá trị tùy thuộc vào độ dài của payload cung cấp vào và có thể được tính toán để làm rò rỉ các giá trị mong muốn trong phạm vi giới hạn của vùng nhớ đệm bên trong nó. Tiếp theo tôi sẽ phân tích thêm lỗi tràn bộ đệm trong hàm `get_wish()` để xem hiện tượng có thể xảy ra tại tiểu mục `4.3.2`.
 
 #### 4.3.2 Kiểm thử lỗi tràn bộ đệm
 
-Phần này sẽ phân tích lỗi tràn bộ đệm trong hàm `get_wish()`, đầu tiên sẽ breakpoint system call `read()` và chạy đến đó, khi bảng chọn tham số hiện ra - hãy chọn `2`:
+Phần này sẽ phân tích lỗi tràn bộ đệm trong hàm `get_wish()`, đầu tiên tôi sẽ tạo một điểm dừng tại system call `read()` và chạy đến đó, khi bảng chọn tham số hiện ra - hãy chọn `2`:
 
 <a id="hinh-431-send3"></a>
 
@@ -368,7 +368,7 @@ Phần này sẽ phân tích lỗi tràn bộ đệm trong hàm `get_wish()`, đ
 	</kbd>
 </p>
 <p align="center">
-	<b>Hình 4.3.2a: breakpoint và chạy đến system call read() trong hàm get_wish().</b>
+	<b>Hình 4.3.2a: tạo điểm dừng và chạy đến system call read() trong hàm get_wish().</b>
 </p>
 
 kết quả cho thấy, trình gỡ lỗi đang dừng tại `read()` và nhìn kỹ nó cho phép đọc đến `0x220` tương ứng `544` byte mà vùng nhớ đệm tại hàm này chỉ `512` byte. Tôi sẽ tiếp tục thực thi hàm và dùng `pwn cyclic` để truyền vào `544` byte vào xem chuyện gì xảy ra:
@@ -384,7 +384,7 @@ kết quả cho thấy, trình gỡ lỗi đang dừng tại `read()` và nhìn 
 	<b>Hình 4.3.2b: truyền vào 544 byte ngẫu nhiên từ pwn cyclic.</b>
 </p>
 
-kết quả cho thấy, ba thanh ghi RSP,RSI,RBP đều bị ghi đè. Lý do khiến chương trình chưa crash là vì trình gỡ lỗi vẫn đang dừng tại instruction `NOP` và chưa đến `ret`, nên RIP vẫn chứa instruction address hợp lệ. Như thế, đó là dấu hiệu của lỗi tràn bộ đệm có trong hàm. Phần tiếp theo tôi cần phải phân tích ngăn xếp để tìm ra con đường khai thác hợp lý nhất trước khi tạo mã tại chương `5`.
+kết quả cho thấy, ba thanh ghi RSP,RSI,RBP đều bị ghi đè. Lý do khiến chương trình chưa crash là vì trình gỡ lỗi vẫn đang dừng tại lệnh `nop`, nên RIP vẫn chứa địa chỉ instruction hợp lệ. Như thế, đó là dấu hiệu của lỗi tràn bộ đệm có trong hàm. Phần tiếp theo tôi cần phải phân tích ngăn xếp để tìm ra con đường khai thác hợp lý nhất trước khi tạo mã, sẽ được trình bày tại chương `5`.
 
 ## 5.Gia công mã khai thác
 ### 5.1 Phân tích và gia công mô hình ngăn xếp
@@ -1351,7 +1351,7 @@ void get_name(void){
   puts("What\'s your name?");
   printf("> ");
   read(0,local_58,n);
-  local_58[n] = '\0'; //Thêm null-byte kết thúc chuỗi.
+  local_58[n-1] = '\0'; //Thêm null-byte kết thúc chuỗi.
 
   printf("Hello %sI have a message from santa:\n",local_58);
   puts("----------------------------------------------------------");
@@ -1369,8 +1369,7 @@ void get_wish(void){
   
   puts("What do you want for christmas?");
   printf("> ");
-  read(0,local_208,512); // Đọc đúng kích thước vùng đệm.
-  local_208[512] = '\0'; // Thêm null-byte.
+  fgets(local_208,sizeof(local_208),stdin);  // Đọc đúng kích thước vùng đệm.
   return;
 }
 
